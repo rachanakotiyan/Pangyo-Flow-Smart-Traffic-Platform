@@ -1,22 +1,26 @@
-import Sidebar from "./Sidebar";
 import Navbar from "./Navbar";
+import Sidebar from "./Sidebar";
 
-interface Props {
+export default function Layout({
+  children,
+}: {
   children: React.ReactNode;
-}
-
-export default function Layout({ children }: Props) {
+}) {
   return (
-    <div className="flex min-h-screen bg-[#f4f6fb]">
+    <div className="flex min-h-screen bg-[#181a2f]">
+
       <Sidebar />
 
       <div className="flex-1">
+
         <Navbar />
 
-        <main className="p-6">
+        <main className="p-8">
           {children}
         </main>
+
       </div>
+
     </div>
   );
 }
