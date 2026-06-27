@@ -8,22 +8,22 @@ export default function StatCard({
   value,
 }: Props) {
   return (
-    <div className="
-      bg-[#23253b]
+    <div
+      className="
+      bg-[#F7F7F9]
       rounded-3xl
       p-6
-      shadow-lg
-      border border-[#34385e]
-    ">
-
-      <h3 className="text-gray-400 text-sm">
+      shadow-md
+      border border-[#D8D8E0]
+      "
+    >
+      <h3 className="text-gray-500 text-sm">
         {title}
       </h3>
 
-      <h2 className="text-3xl font-bold mt-3">
+      <h2 className="text-4xl font-bold mt-4 text-[#1F1F2E]">
         {value}
       </h2>
-
     </div>
   );
 }

@@ -1,13 +1,13 @@
 export default function Navbar() {
   return (
-    <div className="bg-[#5a5f9f] text-white p-6 rounded-bl-3xl shadow-lg">
-      <h1 className="text-3xl font-bold">
-        Pangyo Flow Control Center
+    <header className="bg-white rounded-3xl shadow-sm px-10 py-5 mb-4">
+      <h1 className="text-4xl font-bold text-[#1b1b34]">
+        Smart Traffic Management
       </h1>
 
-      <p className="text-blue-100">
-        AI Powered Smart Traffic Management Platform
+      <p className="text-gray-500 text-base mt-1">
+        AI Powered City Operations Center
       </p>
-    </div>
+    </header>
   );
 }

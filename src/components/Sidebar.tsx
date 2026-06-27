@@ -2,41 +2,96 @@ import {
   LayoutDashboard,
   Brain,
   LineChart,
-  ShieldAlert,
-  Microscope,
+  AlertTriangle,
+  Search,
   FlaskConical,
-  Bot
+  Bot,
 } from "lucide-react";
 
-const items = [
-  { icon: LayoutDashboard, label: "Dashboard" },
-  { icon: Brain, label: "Prediction Center" },
-  { icon: LineChart, label: "Forecasting" },
-  { icon: ShieldAlert, label: "Risk Analysis" },
-  { icon: Microscope, label: "Explainable AI" },
-  { icon: FlaskConical, label: "Simulation Console" },
-  { icon: Bot, label: "AI Copilot" }
+import { NavLink } from "react-router-dom";
+
+const menuItems = [
+  {
+    title: "Dashboard",
+    path: "/",
+    icon: LayoutDashboard,
+  },
+  {
+    title: "AI Prediction",
+    path: "/prediction",
+    icon: Brain,
+  },
+  {
+    title: "Forecasting",
+    path: "/forecasts",
+    icon: LineChart,
+  },
+  {
+    title: "Risk Analysis",
+    path: "/risk-analysis",
+    icon: AlertTriangle,
+  },
+  {
+    title: "Explainable AI",
+    path: "/explainability",
+    icon: Search,
+  },
+  {
+    title: "Simulation Console",
+    path: "/simulation",
+    icon: FlaskConical,
+  },
+  {
+    title: "AI Copilot",
+    path: "/copilot",
+    icon: Bot,
+  },
 ];
 
 export default function Sidebar() {
   return (
-    <div className="w-72 bg-[#5a5f9f] text-white min-h-screen p-6">
+    <aside className="w-[240px] min-h-screen bg-[#5A5595] text-white p-5 rounded-r-[40px]">
 
-      <h1 className="text-4xl font-bold mb-10">
-        Pangyo Flow
-      </h1>
+      <div className="mb-12">
+        <h1 className="text-4xl font-bold">
+          Pangyo Flow
+        </h1>
 
-      <div className="space-y-4">
-        {items.map((item) => (
-          <div
-            key={item.label}
-            className="flex items-center gap-3 p-4 rounded-2xl hover:bg-white/20 cursor-pointer"
-          >
-            <item.icon />
-            <span>{item.label}</span>
-          </div>
-        ))}
+        <p className="text-purple-200 text-sm mt-2">
+          Smart Traffic Platform
+        </p>
       </div>
-    </div>
+
+      <nav className="flex flex-col gap-4">
+
+        {menuItems.map((item) => (
+          <NavLink
+            key={item.title}
+            to={item.path}
+            className={({ isActive }) =>
+              `
+              flex items-center gap-4 p-4 rounded-2xl transition-all
+              border border-white/20
+
+              ${
+                isActive
+                  ? "bg-white text-[#5A5595] font-semibold"
+                  : "hover:bg-white/10"
+              }
+              `
+            }
+          >
+            <item.icon size={26} />
+
+            <span className="text-lg">
+              {item.title}
+            </span>
+
+          </NavLink>
+        ))}
+
+      </nav>
+
+    </aside>
   );
 }

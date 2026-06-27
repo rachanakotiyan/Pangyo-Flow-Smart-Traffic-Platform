@@ -1,26 +1,20 @@
-import Navbar from "./Navbar";
 import Sidebar from "./Sidebar";
+import Navbar from "./Navbar";
 
-export default function Layout({
-  children,
-}: {
+type LayoutProps = {
   children: React.ReactNode;
-}) {
-  return (
-    <div className="flex min-h-screen bg-[#181a2f]">
+};
 
+export default function Layout({ children }: LayoutProps) {
+  return (
+    <div className="flex min-h-screen bg-[#ececf1]">
       <Sidebar />
 
-      <div className="flex-1">
-
+      <main className="flex-1 p-6 overflow-y-auto">
         <Navbar />
 
-        <main className="p-8">
-          {children}
-        </main>
-
-      </div>
-
+        <div>{children}</div>
+      </main>
     </div>
   );
 }
