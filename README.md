@@ -1,91 +1,76 @@
-# Team CODEFURY - Dataport Project
+# Pangyo Flow
 
-This repository contains a full-stack traffic intelligence application that combines machine learning predictions with an interactive web dashboard. It is built to help users understand traffic behavior, estimate congestion and accident risk, inspect model reasoning, and simulate different traffic scenarios in a practical decision-support workflow.
+Predictive traffic intelligence for Pangyo Techno Valley
 
-## What this project does
+![Dashboard preview](docs/assets/dashboard-preview.png)
 
-The application brings together a predictive backend and a polished frontend experience to support transportation and traffic analysis. Users can:
+## Problem statement
 
-- view a central traffic dashboard
-- predict future traffic conditions such as speed and delay
-- assess accident risk and congestion levels
-- explore explainability details behind the model outputs
-- test scenarios through a simulation experience
-- interact with an AI-assisted copilot for insights
+Traffic congestion in dense tech corridors such as Pangyo Techno Valley creates recurring bottlenecks, unreliable travel times, and higher safety risk during peak hours. This project tackles the hackathon challenge of identifying congestion hotspots, forecasting near-term traffic behavior, and surfacing optimization-focused recommendations for better road operations.
 
-## Project architecture
+We present a full-stack traffic intelligence system that combines feature engineering, LightGBM-based forecasting models, and an interactive dashboard to support proactive traffic monitoring and decision-making.
 
-The project is split into two main parts:
+## Key features
 
-- Backend: a Python service built with FastAPI that loads trained machine learning models and serves prediction endpoints.
-- Frontend: a React + TypeScript application that provides the user interface for dashboards, forecasting views, and simulation tools.
+- Multi-horizon traffic forecasting for 5, 15, 30, and 60 minute windows
+- Accident Risk Score (ARS) for early warning of high-risk conditions
+- Interactive What-If simulation for changing traffic scenarios
+- Lane-level efficiency and road health scoring
+- Natural-language AI traffic assistant for rapid interpretation of results
 
-## Main features
+## Architecture overview
 
-- Traffic prediction dashboard
-- Speed, delay, congestion, and risk forecasting
-- Explainability views for model outputs
-- Scenario-based simulation and what-if analysis
-- AI-assisted copilot experience for insights
-- REST-style API for model inference
-
-## Technology stack
-
-### Backend
-- Python
-- FastAPI
-- pandas
-- numpy
-- joblib
-- lightgbm
-
-### Frontend
-- React
-- TypeScript
-- Vite
-- React Router
-- Tailwind CSS
-- Recharts
-- Framer Motion
-
-## Repository structure
+Data flows through the following pipeline:
 
 ```text
-backend/
-  app.py
-  models/
-
-frontend/
-  src/
-    components/
-    pages/
-    services/
+Traffic data → preprocessing & feature engineering → LightGBM models → FastAPI backend → interactive dashboard
 ```
 
-## Prerequisites
+The backend serves prediction endpoints for speed, queue delay, accident risk, and congestion status, while the frontend visualizes these outputs for analysts and planners.
 
-Before running the project locally, make sure you have:
+## Tech stack
 
-- Python 3.10+ installed
-- Node.js 18+ and npm installed
-- Access to the trained model files in the backend/models folder
+- ML & forecasting: LightGBM, pandas, numpy, scikit-learn-style preprocessing
+- Backend: FastAPI, Uvicorn, joblib
+- Frontend: React, TypeScript, Vite, React Router, Recharts, Tailwind CSS
+- Deployment/demo: local development server, REST API
 
-## Getting started
+## Dataset
 
-### 1. Backend setup
+Dataset: IEEE DataPort traffic dataset for Pangyo Techno Valley
+
+The dataset consists of traffic observations over 14 days across 65 lane-level segments with 5-minute granularity, making it suitable for short-horizon forecasting and operational analysis.
+
+Suggested citation:
+
+> Author(s). Title of dataset. IEEE DataPort. DOI/URL. Accessed: YYYY-MM-DD.
+
+Replace the citation above with the official IEEE DataPort citation once confirmed.
+
+## Results & model performance
+
+The project uses multiple LightGBM models to predict traffic-related outcomes. The current prototype focuses on delivering end-to-end prediction and decision support through the dashboard, with evaluation metrics to be updated as the training pipeline is finalized.
+
+| Component | Objective | Status |
+| --- | --- | --- |
+| Speed prediction | Forecast lane-level traffic speed | Implemented |
+| Delay prediction | Estimate queue delay impact | Implemented |
+| Risk prediction | Flag accident-prone conditions | Implemented |
+| Congestion analysis | Classify congestion severity | Implemented |
+
+## Setup & run
+
+### Backend
 
 ```bash
 cd backend
 python -m venv .venv
-.\.venv\Scripts\activate
+./.venv/Scripts/activate
 pip install fastapi uvicorn pandas numpy joblib lightgbm
-uvicorn app:app --reload --host 0.0.0.0 --port 8000
+python -m uvicorn app:app --reload --host 0.0.0.0 --port 8000
 ```
 
-The backend will be available at:
-- http://localhost:8000/
-
-### 2. Frontend setup
+### Frontend
 
 ```bash
 cd frontend
@@ -93,34 +78,23 @@ npm install
 npm run dev
 ```
 
-The frontend will be available at:
-- http://localhost:5173/
+The frontend will run on http://localhost:5173 and expects the backend to be available on http://localhost:8000.
 
-## API overview
+For full walkthrough details, see the project documentation or the FastAPI docs at http://localhost:8000/docs after starting the backend.
 
-The backend exposes a simple prediction endpoint:
+## Team
 
-- GET / returns a health message
-- POST /predict accepts traffic-related input and returns:
-  - predicted speed
-  - queue delay
-  - accident risk
-  - congestion status
-  - confidence score
+Team CODEFURY
 
-## How the app works
+- [Add team member name] — Project lead & product direction
+- [Add team member name] — Backend and API development
+- [Add team member name] — Frontend and UI experience
+- [Add team member name] — Machine learning and evaluation
 
-1. The frontend collects traffic-related inputs from the user.
-2. The backend prepares the input into a feature format expected by the trained models.
-3. Multiple models are executed to estimate speed, delay, risk, and congestion.
-4. The results are returned to the UI and displayed through the dashboard and analysis pages.
+## Limitations & future work
 
-## Notes
+The current version is a strong prototype for traffic forecasting and decision support, but it can be extended with larger datasets, richer feature engineering, more robust validation, and integration with live traffic feeds or city operations systems.
 
-- The backend expects trained model files to be available in the backend/models directory.
-- If the model artifacts are missing, prediction requests will not work until they are added.
-- The project is intended as a practical prototype for traffic analysis and intelligent transportation support.
+## License & acknowledgments
 
-## Purpose
-
-This project demonstrates how machine learning, API services, and interactive web interfaces can be combined to create a useful tool for traffic forecasting and operational decision-making.
+This project uses the IEEE DataPort traffic dataset and open-source libraries including FastAPI, React, Vite, LightGBM, and Recharts. Please ensure dataset attribution and licensing requirements are followed according to the source repository.
