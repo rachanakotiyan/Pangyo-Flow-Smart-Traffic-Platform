@@ -1,7 +1,7 @@
 import axios from "axios";
 
 export const runExplanation = async (
-  payload: any
+  payload: object
 ) => {
 
   const response = await axios.post(
