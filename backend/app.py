@@ -215,7 +215,7 @@ def forecast(data: dict):
 
     for i in range(forecast_hours):
 
-        predicted = speed_model.predict(pd.DataFrame([{
+        features = pd.DataFrame([{
             "LINK_ID": link_id,
             "lane": 3,
             "vehicles": 180 + i * 10,
@@ -230,7 +230,10 @@ def forecast(data: dict):
             "speed_lag_1": current_speed,
             "speed_lag_3": current_speed - 2,
             "speed_lag_12": current_speed - 5
-        }]))[0]
+        }])
+
+        # LightGBM matches columns by position, so use the training order
+        predicted = speed_model.predict(features[speed_model.feature_name_])[0]
 
         forecasts.append({
             "hour": f"{8+i}:00",
