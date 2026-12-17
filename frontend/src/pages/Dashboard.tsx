@@ -43,7 +43,7 @@ export default function Dashboard() {
             Congestion hotspots across 65 road segments.
           </p>
 
-          <div className="h-60 rounded-3xl bg-gradient-to-r from-green-300 via-yellow-300 to-red-300 flex items-center justify-center">
+          <div className="h-60 rounded-3xl bg-linear-to-r from-green-300 via-yellow-300 to-red-300 flex items-center justify-center">
 
             <h3 className="text-4xl font-bold">
               Digital Twin Preview
@@ -63,9 +63,9 @@ export default function Dashboard() {
             Peak Traffic Clock
           </h2>
 
-          <div className="flex justify-center items-center h-[300px]">
+          <div className="flex justify-center items-center h-75">
 
-            <div className="w-56 h-56 rounded-full border-[18px] border-[#6B64AF] flex flex-col justify-center items-center">
+            <div className="w-56 h-56 rounded-full border-18 border-[#6B64AF] flex flex-col justify-center items-center">
 
               <h1 className="text-6xl font-bold">
                 18:00

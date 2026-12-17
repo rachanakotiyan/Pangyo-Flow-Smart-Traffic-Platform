@@ -197,7 +197,7 @@ export default function Simulation() {
 
         <div className="space-y-4">
 
-          <div className="bg-white rounded-3xl p-4 shadow-sm min-h-[110px]">
+          <div className="bg-white rounded-3xl p-4 shadow-sm min-h-27.5">
 
             <h2 className="text-xl font-bold mb-2">
               Predicted Speed
@@ -213,7 +213,7 @@ export default function Simulation() {
 
           </div>
 
-          <div className="bg-white rounded-3xl p-4 shadow-sm min-h-[110px]">
+          <div className="bg-white rounded-3xl p-4 shadow-sm min-h-27.5">
 
             <h2 className="text-xl font-bold mb-2">
               Queue Delay
@@ -229,7 +229,7 @@ export default function Simulation() {
 
           </div>
 
-          <div className="bg-white rounded-3xl p-4 shadow-sm min-h-[110px]">
+          <div className="bg-white rounded-3xl p-4 shadow-sm min-h-27.5">
 
             <h2 className="text-xl font-bold mb-2">
               Accident Risk
@@ -241,7 +241,7 @@ export default function Simulation() {
 
           </div>
 
-          <div className="bg-white rounded-3xl p-4 shadow-sm min-h-[110px]">
+          <div className="bg-white rounded-3xl p-4 shadow-sm min-h-27.5">
 
             <h2 className="text-xl font-bold mb-2">
               Congestion
@@ -253,7 +253,7 @@ export default function Simulation() {
 
           </div>
 
-          <div className="bg-white rounded-3xl p-4 shadow-sm min-h-[120px]">
+          <div className="bg-white rounded-3xl p-4 shadow-sm min-h-30">
 
             <h2 className="text-xl font-bold mb-2">
               AI Insight

@@ -155,7 +155,7 @@ export default function Forecasts() {
               Forecast Summary
             </h2>
 
-          <div className="space-y-5 overflow-y-auto h-[200px] pr-2">
+          <div className="space-y-5 overflow-y-auto h-50 pr-2">
 
               {forecastData.map((item, index) => (
 
