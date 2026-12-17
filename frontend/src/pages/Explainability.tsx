@@ -20,16 +20,15 @@ export default function Explainability() {
   const [delay, setDelay] = useState(10);
   const [lanes, setLanes] = useState(3);
 
+  const [link, setLink] = useState(1);
+
   const [summary, setSummary] = useState("");
 
   const [importance, setImportance] =
-    useState<any[]>([]);
+    useState<{ feature: string; importance: number }[]>([]);
 
   const [drivers, setDrivers] =
     useState<string[]>([]);
-
-  const [confidence, setConfidence] =
-    useState(0);
 
   const handleExplain = async () => {
 
@@ -37,8 +36,11 @@ export default function Explainability() {
 
       const payload = {
 
+        LINK_ID: link,
         vehicles: vehicles,
         speed_arith: speed,
+        speed_harm: Math.max(0, speed - 2),
+        speed_delta: 2,
         queue_delay: delay,
         lane: lanes
 
@@ -50,7 +52,6 @@ export default function Explainability() {
       setImportance(result.importance);
       setSummary(result.summary);
       setDrivers(result.drivers);
-      setConfidence(result.confidence);
 
     } catch (error) {
 
@@ -64,7 +65,7 @@ export default function Explainability() {
 
     <Layout>
 
-      <div className="grid grid-cols-[1.2fr_1.3fr_0.9fr] gap-6 h-[82vh]">
+      <div className="grid grid-cols-[1.2fr_1.3fr_0.9fr] gap-6 min-h-[82vh]">
 
         {/* LEFT PANEL */}
 
@@ -75,6 +76,21 @@ export default function Explainability() {
           </h1>
 
           <div className="space-y-10">
+
+            <div>
+              <label className="font-semibold text-lg block">
+                Road Segment
+              </label>
+              <select
+                value={link}
+                onChange={(e) => setLink(Number(e.target.value))}
+                className="w-full mt-3 border p-3 rounded-2xl"
+              >
+                {Array.from({ length: 65 }, (_, i) => (
+                  <option key={i} value={i + 1}>Link {i + 1}</option>
+                ))}
+              </select>
+            </div>
 
             <div>
 
@@ -136,7 +152,7 @@ export default function Explainability() {
             <div>
 
               <label className="font-semibold text-lg">
-                Lanes: {lanes}
+                Lane Number: {lanes}
               </label>
 
               <input
@@ -168,19 +184,19 @@ export default function Explainability() {
         <div className="bg-white rounded-3xl p-6 shadow-sm h-full">
 
           <h2 className="text-3xl font-bold mb-6">
-            Feature Importance
+            Contribution to Accident Risk
           </h2>
 
           <ResponsiveContainer
             width="100%"
-            height="90%"
+            height={450}
           >
 
             <BarChart data={importance}>
 
               <CartesianGrid strokeDasharray="3 3" />
 
-              <XAxis dataKey="feature" />
+              <XAxis dataKey="feature" interval={0} angle={-30} textAnchor="end" height={90} />
 
               <YAxis />
 
@@ -238,31 +254,6 @@ export default function Explainability() {
               ))}
 
             </ul>
-
-          </div>
-
-          {/* Confidence */}
-
-          <div className="bg-white rounded-3xl p-6 shadow-sm">
-
-            <h2 className="text-2xl font-bold mb-5">
-              Model Confidence
-            </h2>
-
-            <div className="w-full h-5 bg-gray-200 rounded-full overflow-hidden">
-
-              <div
-                className="h-full bg-[#625ca8] rounded-full"
-                style={{
-                  width: `${confidence}%`
-                }}
-              />
-
-            </div>
-
-            <p className="mt-5 text-5xl font-bold">
-              {confidence}%
-            </p>
 
           </div>
 

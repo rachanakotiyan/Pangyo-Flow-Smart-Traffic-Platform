@@ -4,9 +4,13 @@ export default function Dashboard() {
   return (
     <Layout>
 
+      <p className="text-sm text-amber-800 bg-amber-100 rounded-2xl px-4 py-2 mb-4">
+        Sample data. These figures are placeholders and are not connected to the models yet.
+      </p>
+
       {/* KPI Cards */}
 
-      <div className="grid grid-cols-4 gap-5 mb-5">
+      <div className="grid grid-cols-3 gap-5 mb-5">
 
         <div className="bg-white rounded-3xl p-5 shadow-sm">
           <p className="text-gray-500">Average Speed</p>
@@ -21,11 +25,6 @@ export default function Dashboard() {
         <div className="bg-white rounded-3xl p-5 shadow-sm">
           <p className="text-gray-500">High Risk Segments</p>
           <h2 className="text-3xl font-bold mt-3">7</h2>
-        </div>
-
-        <div className="bg-white rounded-3xl p-5 shadow-sm">
-          <p className="text-gray-500">AI Confidence</p>
-          <h2 className="text-3xl font-bold mt-3">94%</h2>
         </div>
 
       </div>

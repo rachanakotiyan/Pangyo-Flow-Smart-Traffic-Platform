@@ -46,9 +46,6 @@ export default function RiskAnalysis() {
       if (result.risk_score > 6)
         detectedHazards.push("Elevated Accident Probability");
 
-      if (payload.lane <= 2)
-        detectedHazards.push("Lane Imbalance");
-
       if (detectedHazards.length === 0)
         detectedHazards.push("No significant hazards detected");
 
@@ -122,65 +119,6 @@ export default function RiskAnalysis() {
                 ))}
 
               </ul>
-
-            </div>
-
-            {/* HEATMAP */}
-
-            <h1 className="text-2xl font-bold mb-1">
-              Network Risk Heatmap
-            </h1>
-
-            <p className="text-gray-500 mb-4">
-              Real-time accident risk distribution.
-            </p>
-
-            <div className="grid grid-cols-5 gap-2">
-
-              {Array.from({ length: 15 }, (_, i) => {
-                const value = Math.random() * 10;
-
-                let bg = "bg-green-500";
-
-                if (value > 6) bg = "bg-red-500";
-                else if (value > 3) bg = "bg-yellow-400";
-
-                return (
-                  <div
-                    key={i}
-                    className={`${bg} rounded-xl p-3 text-center text-white`}
-                  >
-                    <h2 className="font-semibold text-sm">
-                      Link {i + 1}
-                    </h2>
-
-                    <p className="text-xl font-bold mt-1">
-                      {value.toFixed(1)}
-                    </p>
-                  </div>
-                );
-              })}
-
-            </div>
-
-            {/* Legend */}
-
-            <div className="flex justify-center gap-6 mt-4 text-sm">
-
-              <div className="flex items-center gap-2">
-                <div className="w-4 h-4 rounded-full bg-green-500"></div>
-                Low
-              </div>
-
-              <div className="flex items-center gap-2">
-                <div className="w-4 h-4 rounded-full bg-yellow-400"></div>
-                Medium
-              </div>
-
-              <div className="flex items-center gap-2">
-                <div className="w-4 h-4 rounded-full bg-red-500"></div>
-                High
-              </div>
 
             </div>
 

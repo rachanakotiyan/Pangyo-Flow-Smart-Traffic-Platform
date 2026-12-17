@@ -15,7 +15,7 @@ import {
 export default function Forecasts() {
   const [segment, setSegment] = useState("Link 1");
   const [hours, setHours] = useState(3);
-  const [forecastData, setForecastData] = useState<any[]>([]);
+  const [forecastData, setForecastData] = useState<{ hour: string; speed: number }[]>([]);
 
   const handleForecast = async () => {
     try {
@@ -26,14 +26,7 @@ export default function Forecasts() {
         hours
       );
 
-      const updated = result.map(
-        (item: any, index: number) => ({
-          ...item,
-          delay: 10 + index * 5
-        })
-      );
-
-      setForecastData(updated);
+      setForecastData(result);
 
     } catch (error) {
       console.error(error);
@@ -111,7 +104,7 @@ export default function Forecasts() {
 
           {/* CHARTS */}
 
-          <div className="grid grid-cols-2 gap-6">
+          <div>
 
             {/* SPEED */}
 
@@ -139,39 +132,6 @@ export default function Forecasts() {
                     type="monotone"
                     dataKey="speed"
                     stroke="#625ca8"
-                    strokeWidth={4}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-
-            </div>
-
-            {/* DELAY */}
-
-            <div className="bg-white rounded-3xl p-6 shadow-sm">
-
-              <h2 className="text-2xl font-bold mb-2">
-                Queue Delay Forecast
-              </h2>
-
-              <p className="text-gray-500 mb-4">
-                Predicted delay growth over time.
-              </p>
-
-              <ResponsiveContainer
-                width="100%"
-                height={260}
-              >
-                <LineChart data={forecastData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="hour" />
-                  <YAxis />
-                  <Tooltip />
-
-                  <Line
-                    type="monotone"
-                    dataKey="delay"
-                    stroke="#ff5b5b"
                     strokeWidth={4}
                   />
                 </LineChart>
@@ -211,44 +171,11 @@ export default function Forecasts() {
     {item.speed} km/h
   </span>
 
-  <span className="text-2xl font-bold text-red-500">
-    {item.delay} min
-  </span>
 </div>
 
               ))}
 
             </div>
-
-          </div>
-
-          {/* INSIGHTS */}
-
-          <div className="bg-white rounded-3xl p-6 shadow-sm h-[350px]">
-
-            <h2 className="text-2xl font-bold mb-5">
-              AI Forecast Insights
-            </h2>
-
-            <ul className="space-y-5 text-lg">
-
-              <li>
-                🚦 Congestion expected during peak hours.
-              </li>
-
-              <li>
-                ⏳ Delay expected to increase progressively.
-              </li>
-
-              <li>
-                🟡 Adaptive signal control recommended.
-              </li>
-
-              <li>
-                🛣 Additional lane allocation suggested.
-              </li>
-
-            </ul>
 
           </div>
 

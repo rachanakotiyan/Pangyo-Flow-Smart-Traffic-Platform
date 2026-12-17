@@ -1,4 +1,7 @@
+from typing import Literal
+
 from fastapi import FastAPI
+from pydantic import BaseModel, Field
 from fastapi.middleware.cors import CORSMiddleware
 
 import pandas as pd
@@ -52,67 +55,80 @@ congestion_model = joblib.load(
 def home():
     return {"message": "Pangyo Flow Backend Running 🚀"}
 
+DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday",
+        "Friday", "Saturday", "Sunday"]
+
+CONGESTION_LABELS = {0: "LOW", 1: "HIGH"}
+
+
+class TrafficInput(BaseModel):
+    LINK_ID: int = Field(ge=1, le=65)
+    lane: int = Field(ge=1, le=6, description="Lane number, not lane count")
+    vehicles: int = Field(ge=0, le=10000)
+    speed_arith: float = Field(ge=0, le=250, allow_inf_nan=False)
+    speed_harm: float = Field(ge=0, le=250, allow_inf_nan=False)
+    speed_delta: float = Field(ge=-250, le=250, allow_inf_nan=False)
+    queue_delay: float = Field(ge=0, le=1440, allow_inf_nan=False)
+
+
+class PredictInput(TrafficInput):
+    day_of_week: Literal["Monday", "Tuesday", "Wednesday", "Thursday",
+                         "Friday", "Saturday", "Sunday"]
+    minute: int = Field(ge=0, le=1439, description="Minute of the day")
+
+
+class RiskInput(TrafficInput):
+    day_of_week: int = Field(ge=0, le=6)
+    hour: int = Field(ge=0, le=23)
+    minute: int = Field(ge=0, le=59)
+
+
+class ExplainInput(TrafficInput):
+    day_of_week: int = Field(default=0, ge=0, le=6)
+    hour: int = Field(default=9, ge=0, le=23)
+    minute: int = Field(default=0, ge=0, le=59)
+
+
+class ForecastInput(BaseModel):
+    LINK_ID: int = Field(ge=1, le=65)
+    hours: int = Field(ge=1, le=12)
+
+
+class CopilotInput(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+
+
+def build_features(data: TrafficInput, day_of_week: int, hour: int, minute: int):
+    """One place for feature engineering, shared by all endpoints."""
+    return pd.DataFrame([{
+        "LINK_ID": data.LINK_ID,
+        "DAY": 1,
+        "hour": hour,
+        "minute": minute,
+        "day_of_week": day_of_week,
+        "is_weekend": int(day_of_week in (5, 6)),
+        "lane": data.lane,
+        "vehicles": data.vehicles,
+        "speed_arith": data.speed_arith,
+        "speed_harm": data.speed_harm,
+        "speed_delta": data.speed_delta,
+        "queue_delay": data.queue_delay,
+        "peak_am": int(7 <= hour <= 10),
+        "peak_pm": int(17 <= hour <= 20),
+        # TODO: placeholders until real history is available (SQLite step)
+        "speed_lag_1": data.speed_arith,
+        "speed_lag_3": data.speed_arith - 2,
+        "speed_lag_12": data.speed_arith - 5,
+    }])
+
+
 @app.post("/predict")
-def predict(data: dict):
+def predict(data: PredictInput):
 
-   # Inputs from frontend
-    link_id = data["LINK_ID"]
-    minute_of_day = data["minute"]
+    df = build_features(
+        data, DAYS.index(data.day_of_week), data.minute // 60, data.minute % 60
+    )
 
-    day_map = {
-    "Monday": 0,
-    "Tuesday": 1,
-    "Wednesday": 2,
-    "Thursday": 3,
-    "Friday": 4,
-    "Saturday": 5,
-    "Sunday": 6
-    }
-
-    day_of_week = day_map[data["day_of_week"]]
-
-    hour = minute_of_day // 60
-    minute = minute_of_day % 60
-
-    is_weekend = 1 if day_of_week in [5, 6] else 0
-
-    peak_am = 1 if 7 <= hour <= 10 else 0
-    peak_pm = 1 if 17 <= hour <= 20 else 0
-    vehicles = data["vehicles"]
-    lane = data["lane"]
-    speed_arith = data["speed_arith"]
-    speed_harm = data["speed_harm"]
-    speed_delta = data["speed_delta"]
-    queue_delay = data["queue_delay"]
-    sample = {
-
-    "LINK_ID": link_id,
-    "DAY": 1,
-
-    "hour": hour,
-    "minute": minute,
-
-    "day_of_week": day_of_week,
-    "is_weekend": is_weekend,
-
-    "lane": lane,
-    "vehicles": vehicles,
-
-    "speed_arith": speed_arith,
-    "speed_harm": speed_harm,
-    "speed_delta": speed_delta,
-
-    "queue_delay": queue_delay,
-
-    "peak_am": peak_am,
-    "peak_pm": peak_pm,
-
-    "speed_lag_1": speed_arith,
-    "speed_lag_3": speed_arith - 2,
-    "speed_lag_12": speed_arith - 5
-    }
-
-    df = pd.DataFrame([sample])
     print("Running speed model...")
     speed = speed_model.predict(df[[
     'LINK_ID',
@@ -198,16 +214,15 @@ def predict(data: dict):
         "predicted_speed": round(float(speed), 2),
         "queue_delay": round(float(delay), 2),
         "accident_risk": round(float(risk), 2),
-        "congestion_status": str(congestion),
-        "confidence_score": 94
+        "congestion_status": CONGESTION_LABELS[int(congestion)]
     }
 
 print("Running forecast model...")
 @app.post("/forecast")
-def forecast(data: dict):
+def forecast(data: ForecastInput):
 
-    link_id = data["LINK_ID"]
-    forecast_hours = data["hours"]
+    link_id = data.LINK_ID
+    forecast_hours = data.hours
 
     forecasts = []
 
@@ -225,8 +240,8 @@ def forecast(data: dict):
             "DAY": 1,
             "day_of_week": 1,
             "is_weekend": 0,
-            "peak_am": 1,
-            "peak_pm": 0,
+            "peak_am": int(7 <= 8 + i <= 10),
+            "peak_pm": int(17 <= 8 + i <= 20),
             "speed_lag_1": current_speed,
             "speed_lag_3": current_speed - 2,
             "speed_lag_12": current_speed - 5
@@ -244,34 +259,9 @@ def forecast(data: dict):
 
     return forecasts
 @app.post("/risk-analysis")
-def risk_analysis(data: dict):
+def risk_analysis(data: RiskInput):
 
-    sample = {
-        "LINK_ID": data["LINK_ID"],
-        "DAY": 1,
-        "hour": data["hour"],
-        "minute": data["minute"],
-        "day_of_week": data["day_of_week"],
-        "is_weekend": 0,
-
-        "lane": data["lane"],
-        "vehicles": data["vehicles"],
-
-        "speed_arith": data["speed_arith"],
-        "speed_harm": data["speed_harm"],
-        "speed_delta": data["speed_delta"],
-
-        "queue_delay": data["queue_delay"],
-
-        "peak_am": 1 if data["hour"] >= 8 and data["hour"] <= 10 else 0,
-        "peak_pm": 1 if data["hour"] >= 17 and data["hour"] <= 19 else 0,
-
-        "speed_lag_1": data["speed_arith"],
-        "speed_lag_3": data["speed_arith"] - 2,
-        "speed_lag_12": data["speed_arith"] - 5
-    }
-
-    df = pd.DataFrame([sample])
+    df = build_features(data, data.day_of_week, data.hour, data.minute)
 
     risk = risk_model.predict(df[[
         'LINK_ID',
@@ -309,100 +299,57 @@ def risk_analysis(data: dict):
         "risk_level": level,
         "recommendation": recommendation
     }
+FEATURE_GROUPS = {
+    "Speed": ["speed_arith", "speed_harm", "speed_delta",
+              "speed_lag_1", "speed_lag_3", "speed_lag_12"],
+    "Vehicles": ["vehicles"],
+    "Queue delay": ["queue_delay"],
+    "Lane": ["lane"],
+    "Road segment": ["LINK_ID"],
+    "Time and day": ["DAY", "hour", "minute", "day_of_week",
+                     "is_weekend", "peak_am", "peak_pm"],
+}
+
+
 @app.post("/explain")
-def explain_prediction(data: dict):
+def explain_prediction(data: ExplainInput):
+    """Per-feature SHAP contributions for the accident risk model."""
 
-    vehicles = data["vehicles"]
-    speed = data["speed_arith"]
-    delay = data["queue_delay"]
-    lanes = data["lane"]
+    df = build_features(data, data.day_of_week, data.hour, data.minute)
+    names = risk_model.feature_name_
+    # One value per feature, plus the base value in the last column
+    values = risk_model.predict(df[names], pred_contrib=True)[0]
+    contrib = dict(zip(names, values[:-1]))
 
-    importance = [
-        {
-            "feature": "Vehicles",
-            "importance": min(100, vehicles / 10)
-        },
-
-        {
-            "feature": "Queue Delay",
-            "importance": min(100, delay * 4)
-        },
-
-        {
-            "feature": "Speed",
-            "importance": max(20, 100 - speed)
-        },
-
-        {
-            "feature": "Lane Count",
-            "importance": max(20, 100 - lanes * 15)
-        },
-
-        {
-            "feature": "Peak Hour",
-            "importance": 70
-        }
-    ]
-
-    summary = ""
-
-    if vehicles > 400:
-        summary += (
-            "Heavy traffic volume strongly "
-            "influenced the prediction. "
-        )
-
-    if delay > 15:
-        summary += (
-            "Long queue delays contributed "
-            "significantly. "
-        )
-
-    if speed < 40:
-        summary += (
-            "Reduced speeds indicate "
-            "congestion formation. "
-        )
-
-    if lanes <= 2:
-        summary += (
-            "Limited lane capacity increased "
-            "network stress. "
-        )
-
-    if summary == "":
-        summary = (
-            "Traffic conditions appear stable "
-            "with minimal congestion indicators."
-        )
-
-    drivers = []
-
-    if vehicles > 400:
-        drivers.append("High Vehicle Density")
-
-    if delay > 15:
-        drivers.append("Long Queue Delays")
-
-    if speed < 40:
-        drivers.append("Reduced Average Speed")
-
-    if lanes <= 2:
-        drivers.append("Limited Lane Capacity")
-
-    if len(drivers) == 0:
-        drivers.append("Stable Traffic Conditions")
+    grouped = {
+        label: float(sum(contrib.get(f, 0) for f in cols))
+        for label, cols in FEATURE_GROUPS.items()
+    }
+    ranked = sorted(grouped.items(), key=lambda kv: abs(kv[1]), reverse=True)
+    base = float(values[-1])
+    score = float(values.sum())
 
     return {
-        "importance": importance,
-        "summary": summary,
-        "confidence": 92,
-        "drivers": drivers
+        "importance": [
+            {"feature": k, "importance": round(v, 3)} for k, v in ranked
+        ],
+        "base_value": round(base, 2),
+        "prediction": round(score, 2),
+        "summary": (
+            f"Predicted accident risk is {score:.2f}, against a model baseline "
+            f"of {base:.2f}. The largest factor for this input is {ranked[0][0]}."
+        ),
+        "drivers": [
+            f"{k} {'raised' if v > 0 else 'lowered'} the risk by {abs(v):.2f}"
+            for k, v in ranked[:3] if abs(v) >= 0.005
+        ],
     }
-@app.post("/copilot")
-def copilot(data: dict):
 
-    question = data["question"]
+
+@app.post("/copilot")
+def copilot(data: CopilotInput):
+
+    question = data.question
 
     prompt = f"""
     You are Pangyo Flow AI Copilot.

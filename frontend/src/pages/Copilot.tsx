@@ -9,7 +9,7 @@ export default function Copilot() {
 
   const [question, setQuestion] = useState("");
 
-  const [messages, setMessages] = useState<any[]>([
+  const [messages, setMessages] = useState<{ sender: string; text: string }[]>([
     {
       sender: "ai",
       text:

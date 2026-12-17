@@ -126,7 +126,7 @@ export default function Predictor() {
                 <option value={3}>Lane 3</option>
                 <option value={4}>Lane 4</option>
                 <option value={5}>Lane 5</option>
-                <option value={6}>Shoulder Lane</option>
+                <option value={6}>Lane 6</option>
               </select>
             </div>
 
@@ -167,7 +167,7 @@ export default function Predictor() {
             <input
               type="range"
               min="0"
-              max="1440"
+              max="1435"
               step="5"
               value={time}
               onChange={(e) => setTime(Number(e.target.value))}
@@ -241,25 +241,6 @@ export default function Predictor() {
             <h1 className="text-4xl font-bold text-red-500 mt-12">
               {congestion}
             </h1>
-          </div>
-
-          <div className="col-span-2 bg-white rounded-3xl p-8 shadow-sm h-48 flex flex-col justify-center">
-
-            <h2 className="text-2xl font-bold mb-5">
-              AI Confidence Score
-            </h2>
-
-            <div className="w-full h-7 rounded-full bg-gray-200 overflow-hidden">
-              <div
-                className="h-full bg-[#5A5595]"
-                style={{ width: "94%" }}
-              />
-            </div>
-
-            <p className="mt-4 text-xl font-semibold">
-              94%
-            </p>
-
           </div>
 
         </div>
