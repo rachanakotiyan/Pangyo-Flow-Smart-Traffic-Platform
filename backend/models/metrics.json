@@ -1,0 +1,129 @@
+{
+ "speed_5min": {
+  "model_mae": 6.926198833877493,
+  "model_rmse": 10.68928944368716,
+  "baseline_mae": 9.60389350952458,
+  "baseline_rmse": 14.86755819283575,
+  "seasonal_mae": 7.446014297457263,
+  "seasonal_rmse": 11.054507424635654
+ },
+ "delay_5min": {
+  "model_mae": 40.07712148425617,
+  "model_rmse": 56.68161960524305,
+  "baseline_mae": 50.85478853003075,
+  "baseline_rmse": 73.36532072495618,
+  "seasonal_mae": 36.713785610373606,
+  "seasonal_rmse": 53.20450219822558
+ },
+ "congestion_5min": {
+  "threshold": 0.2,
+  "model_f1": 0.5041530703055473,
+  "model_precision": 0.40996261005910023,
+  "model_recall": 0.6545349508954361,
+  "model_auc": 0.9760512564462327,
+  "baseline_f1": 0.33339749759384024,
+  "positive_rate": 0.017514570179698884
+ },
+ "speed_15min": {
+  "model_mae": 6.858819705880107,
+  "model_rmse": 10.6349900564589,
+  "baseline_mae": 8.958994725055312,
+  "baseline_rmse": 14.159603973527858,
+  "seasonal_mae": 7.44185825019562,
+  "seasonal_rmse": 11.047743258786442
+ },
+ "delay_15min": {
+  "model_mae": 39.81692598197579,
+  "model_rmse": 56.59427232737565,
+  "baseline_mae": 49.643034239922294,
+  "baseline_rmse": 72.13365275088518,
+  "seasonal_mae": 36.676729188589384,
+  "seasonal_rmse": 53.15246530133027
+ },
+ "congestion_15min": {
+  "threshold": 0.3,
+  "model_f1": 0.5110218798656068,
+  "model_precision": 0.4450471024835855,
+  "model_recall": 0.5999615162593804,
+  "model_auc": 0.9764704978248873,
+  "baseline_f1": 0.3571291129497787,
+  "positive_rate": 0.017528061086827477
+ },
+ "speed_30min": {
+  "model_mae": 6.933740416108689,
+  "model_rmse": 10.718150499396593,
+  "baseline_mae": 9.02611549565593,
+  "baseline_rmse": 14.225146886009725,
+  "seasonal_mae": 7.443488622574634,
+  "seasonal_rmse": 11.047767420298774
+ },
+ "delay_30min": {
+  "model_mae": 40.11200485521481,
+  "model_rmse": 56.88121317449331,
+  "baseline_mae": 50.2920899776051,
+  "baseline_rmse": 73.0523843084568,
+  "seasonal_mae": 36.66848217176623,
+  "seasonal_rmse": 53.138781901808265
+ },
+ "congestion_30min": {
+  "threshold": 0.25,
+  "model_f1": 0.5100903023164507,
+  "model_precision": 0.4312267657992565,
+  "model_recall": 0.6242552373630598,
+  "model_auc": 0.9755060532137505,
+  "baseline_f1": 0.3528846153846154,
+  "positive_rate": 0.017548297447520372
+ },
+ "speed_60min": {
+  "model_mae": 7.025723431201887,
+  "model_rmse": 10.794052672071516,
+  "baseline_mae": 9.176585282769414,
+  "baseline_rmse": 14.364505208480047,
+  "seasonal_mae": 7.4393575967298045,
+  "seasonal_rmse": 11.043645815666178
+ },
+ "delay_60min": {
+  "model_mae": 40.18800831979178,
+  "model_rmse": 56.909484415802126,
+  "baseline_mae": 50.64450663752631,
+  "baseline_rmse": 73.26400772249579,
+  "seasonal_mae": 36.70437246389683,
+  "seasonal_rmse": 53.20815434509111
+ },
+ "congestion_60min": {
+  "threshold": 0.2,
+  "model_f1": 0.5098039215686274,
+  "model_precision": 0.4139629896659457,
+  "model_recall": 0.6633930290776044,
+  "model_auc": 0.9755827247423707,
+  "baseline_f1": 0.3478344562078922,
+  "positive_rate": 0.017514570179698884
+ },
+ "risk_index_15min": {
+  "model_mae": 0.5412680062372466,
+  "model_rmse": 0.7324527376207843,
+  "baseline_mae": 0.6590574366628409,
+  "baseline_rmse": 0.9209540637207989
+ },
+ "generalisation_speed_15min": {
+  "without_LINK_ID_mae": 6.858819705880107,
+  "with_LINK_ID_mae": 6.830285977950637,
+  "unseen_links_mae": 7.901847101214594,
+  "unseen_links_baseline_mae": 9.906295740127035,
+  "unseen_links": [
+   5,
+   29,
+   30,
+   32,
+   34,
+   35,
+   36,
+   41,
+   46,
+   47,
+   52,
+   56,
+   64
+  ]
+ }
+}
