@@ -2,8 +2,7 @@ import Layout from "../components/Layout";
 import { useState } from "react";
 import { Send } from "lucide-react";
 
-import { askCopilot }
-from "../services/copilotService";
+import { askCopilot } from "../api";
 
 export default function Copilot() {
 

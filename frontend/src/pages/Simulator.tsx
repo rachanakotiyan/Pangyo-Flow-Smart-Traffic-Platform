@@ -1,274 +1,159 @@
-import Layout from "../components/Layout";
 import { useState } from "react";
-import { runPrediction } from "../services/predictionService";
+import Layout from "../components/Layout";
+import Card, { btn, ErrorBox } from "../components/Card";
+import ScenarioPicker from "../components/ScenarioPicker";
+import {
+  predict, errorMessage, LEVEL_STYLE, type Scenario, type PredictResult,
+} from "../api";
 
-export default function Simulation() {
+type Inputs = { vehicles: number; speed: number; delay: number };
 
-  const [vehicles, setVehicles] = useState(300);
-  const [speed, setSpeed] = useState(60);
-  const [delay, setDelay] = useState(10);
-  const [lanes, setLanes] = useState(3);
+export default function Simulator() {
+  const [scenario, setScenario] = useState<Scenario>({ LINK_ID: 1, lane: 2, day: 3, minute: 540 });
+  const [base, setBase] = useState<PredictResult | null>(null);
+  const [whatIf, setWhatIf] = useState<PredictResult | null>(null);
+  const [inputs, setInputs] = useState<Inputs>({ vehicles: 0, speed: 0, delay: 0 });
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const [predictedSpeed, setPredictedSpeed] = useState(0);
-  const [risk, setRisk] = useState(0);
-  const [congestion, setCongestion] = useState("UNKNOWN");
-  const [queueForecast, setQueueForecast] = useState(0);
-  const [insight, setInsight] = useState("");
-
-  const handleSimulation = async () => {
-
+  const load = async () => {
+    setLoading(true);
+    setError("");
+    setWhatIf(null);
     try {
-
-      const payload = {
-        LINK_ID: 42,
-        day_of_week: "Monday",
-        minute: 540,
-
-        vehicles: vehicles,
-        lane: lanes,
-
-        speed_arith: speed,
-        speed_harm: speed - 2,
-        speed_delta: 2,
-
-        queue_delay: delay
-      };
-
-      const result = await runPrediction(payload);
-
-      setPredictedSpeed(result.predicted_speed);
-      setRisk(result.accident_risk);
-      setQueueForecast(result.queue_delay);
-
-      setCongestion(
-        result.congestion_status === "1"
-          ? "HIGH"
-          : "LOW"
-      );
-
-      let aiInsight = "";
-
-      if (vehicles > 500)
-        aiInsight +=
-          "Heavy traffic volume detected. ";
-
-      if (speed < 40)
-        aiInsight +=
-          "Low speeds indicate congestion buildup. ";
-
-      if (delay > 20)
-        aiInsight +=
-          "Queue delays are increasing network stress. ";
-
-      if (lanes <= 2)
-        aiInsight +=
-          "Limited lane capacity may worsen congestion. ";
-
-      if (result.accident_risk > 6)
-        aiInsight +=
-          "Elevated accident risk detected. ";
-
-      if (aiInsight === "")
-        aiInsight =
-          "Traffic conditions are stable.";
-
-      setInsight(aiInsight);
-
-    } catch (error) {
-
-      console.log(error);
-      alert("Simulation failed");
-
+      const r = await predict(scenario);
+      setBase(r);
+      setInputs({
+        vehicles: r.current.vehicles,
+        speed: Math.round(r.current.speed),
+        delay: Math.round(r.current.queue_delay),
+      });
+    } catch (e) {
+      setBase(null);
+      setError(errorMessage(e));
     }
+    setLoading(false);
   };
 
+  const simulate = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      setWhatIf(await predict(scenario, {
+        vehicles: inputs.vehicles,
+        speed_arith: inputs.speed,
+        queue_delay: inputs.delay,
+      }));
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+    setLoading(false);
+  };
+
+  const slider = (label: string, key: keyof Inputs, max: number) => (
+    <div>
+      <label className="font-semibold">{label}: {inputs[key]}</label>
+      <input
+        type="range" min={0} max={max} value={inputs[key]} className="w-full mt-3"
+        onChange={(e) => setInputs({ ...inputs, [key]: Number(e.target.value) })}
+      />
+    </div>
+  );
+
   return (
-
     <Layout>
-
-      <div className="grid grid-cols-[1.8fr_1fr] gap-6 min-h-[70vh]">
-
-        {/* LEFT PANEL */}
-
-        <div className="bg-white rounded-3xl p-6 shadow-sm">
-
-          <h1 className="text-4xl font-bold mb-2">
-            Traffic Simulation Console
-          </h1>
-
-          <p className="text-gray-500 mb-6">
-            Perform what-if traffic analysis.
-          </p>
-
-          {/* Vehicles */}
-
-          <div className="mb-8">
-
-            <label className="font-bold">
-              Vehicle Count: {vehicles}
-            </label>
-
-            <input
-              type="range"
-              min="50"
-              max="1000"
-              value={vehicles}
-              onChange={(e) =>
-                setVehicles(Number(e.target.value))
-              }
-              className="w-full"
-            />
-
-          </div>
-
-          {/* Speed */}
-
-          <div className="mb-8">
-
-            <label className="font-bold">
-              Average Speed: {speed} km/h
-            </label>
-
-            <input
-              type="range"
-              min="5"
-              max="120"
-              value={speed}
-              onChange={(e) =>
-                setSpeed(Number(e.target.value))
-              }
-              className="w-full"
-            />
-
-          </div>
-
-          {/* Delay */}
-
-          <div className="mb-8">
-
-            <label className="font-bold">
-              Queue Delay: {delay} min
-            </label>
-
-            <input
-              type="range"
-              min="0"
-              max="60"
-              value={delay}
-              onChange={(e) =>
-                setDelay(Number(e.target.value))
-              }
-              className="w-full"
-            />
-
-          </div>
-
-          {/* Lanes */}
-
-          <div className="mb-8">
-
-            <label className="font-bold">
-              Number of Lanes: {lanes}
-            </label>
-
-            <input
-              type="range"
-              min="1"
-              max="6"
-              value={lanes}
-              onChange={(e) =>
-                setLanes(Number(e.target.value))
-              }
-              className="w-full"
-            />
-
-          </div>
-
-          <button
-            onClick={handleSimulation}
-            className="w-full bg-[#625ca8] text-white py-4 rounded-2xl font-semibold hover:bg-[#4f498e]"
-          >
-            Run Simulation
+      <div className="grid grid-cols-[1fr_2fr] gap-6">
+        <Card title="Scenario">
+          <ScenarioPicker value={scenario} onChange={setScenario} />
+          <button className={`${btn} w-full mt-8`} onClick={load} disabled={loading}>
+            1. Load this moment
           </button>
 
+          {base && (
+            <div className="space-y-5 mt-8 pt-6 border-t border-gray-100">
+              <h3 className="font-bold">2. Change the current reading</h3>
+              {slider("Vehicles per 5 min", "vehicles", 800)}
+              {slider("Speed (km/h)", "speed", 220)}
+              {slider("Queue delay (seconds)", "delay", 600)}
+              <button className={`${btn} w-full`} onClick={simulate} disabled={loading}>
+                Run Simulation
+              </button>
+            </div>
+          )}
+        </Card>
+
+        <div className="space-y-6">
+          {error && <ErrorBox message={error} />}
+          {!base && !error && (
+            <Card>
+              <p className="text-gray-500">
+                Load a moment, then change the current vehicle count, speed or
+                queue delay and see how the forecast responds.
+              </p>
+            </Card>
+          )}
+
+          {base && (
+            <Card title="Forecast: original vs what-if">
+              <table className="w-full text-left">
+                <thead className="text-gray-500 text-sm">
+                  <tr>
+                    <th className="pb-2">In</th>
+                    <th>Speed (km/h)</th>
+                    <th>Queue delay (s)</th>
+                    <th>Congestion chance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {base.forecast.map((h, i) => {
+                    const w = whatIf?.forecast[i];
+                    return (
+                      <tr key={h.minutes} className="border-t border-gray-100">
+                        <td className="py-3 font-semibold">{h.minutes} min</td>
+                        <td>{h.speed}{w && <Delta a={h.speed} b={w.speed} />}</td>
+                        <td>{h.queue_delay}{w && <Delta a={h.queue_delay} b={w.queue_delay} />}</td>
+                        <td>
+                          {Math.round(h.congestion_prob * 100)}%
+                          {w && <Delta a={h.congestion_prob * 100} b={w.congestion_prob * 100} unit="%" />}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+
+              <div className="flex items-center gap-4 mt-6">
+                <span>Risk index (15 min):</span>
+                <b>{base.risk_index_15}</b>
+                {whatIf && (
+                  <>
+                    <span>to</span>
+                    <b>{whatIf.risk_index_15}</b>
+                    <span className={`px-3 py-1 rounded-full text-sm ${LEVEL_STYLE[whatIf.risk_level]}`}>
+                      {whatIf.risk_level}
+                    </span>
+                  </>
+                )}
+              </div>
+              <p className="text-gray-500 text-sm mt-4">
+                The what-if changes only the current reading. The lane's recent
+                history stays real, so the models pull the forecast back toward
+                it. Big changes show up as a small shift, which is expected.
+              </p>
+            </Card>
+          )}
         </div>
-
-        {/* RIGHT PANEL */}
-
-        <div className="space-y-4">
-
-          <div className="bg-white rounded-3xl p-4 shadow-sm min-h-27.5">
-
-            <h2 className="text-xl font-bold mb-2">
-              Predicted Speed
-            </h2>
-
-            <h1 className="text-4xl font-bold">
-              {predictedSpeed.toFixed(2)}
-            </h1>
-
-            <p className="text-gray-500">
-              km/h
-            </p>
-
-          </div>
-
-          <div className="bg-white rounded-3xl p-4 shadow-sm min-h-27.5">
-
-            <h2 className="text-xl font-bold mb-2">
-              Queue Delay
-            </h2>
-
-            <h1 className="text-4xl font-bold">
-              {queueForecast.toFixed(2)}
-            </h1>
-
-            <p className="text-gray-500">
-              minutes
-            </p>
-
-          </div>
-
-          <div className="bg-white rounded-3xl p-4 shadow-sm min-h-27.5">
-
-            <h2 className="text-xl font-bold mb-2">
-              Accident Risk
-            </h2>
-
-            <h1 className="text-4xl text-red-500 font-bold">
-              {risk.toFixed(2)}
-            </h1>
-
-          </div>
-
-          <div className="bg-white rounded-3xl p-4 shadow-sm min-h-27.5">
-
-            <h2 className="text-xl font-bold mb-2">
-              Congestion
-            </h2>
-
-            <h1 className="text-3xl font-bold">
-              {congestion}
-            </h1>
-
-          </div>
-
-          <div className="bg-white rounded-3xl p-4 shadow-sm min-h-30">
-
-            <h2 className="text-xl font-bold mb-2">
-              AI Insight
-            </h2>
-
-            <p className="text-gray-700 leading-relaxed">
-              {insight}
-            </p>
-
-          </div>
-
-        </div>
-
       </div>
-
     </Layout>
+  );
+}
+
+function Delta({ a, b, unit = "" }: { a: number; b: number; unit?: string }) {
+  const d = b - a;
+  if (Math.abs(d) < 0.05) return <span className="text-gray-400 ml-2">no change</span>;
+  return (
+    <span className={`ml-2 text-sm ${d > 0 ? "text-red-500" : "text-green-600"}`}>
+      {d > 0 ? "+" : ""}{d.toFixed(1)}{unit}
+    </span>
   );
 }

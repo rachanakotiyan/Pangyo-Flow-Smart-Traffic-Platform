@@ -1,100 +1,101 @@
 # Pangyo Flow
 
-Predictive traffic intelligence for Pangyo Techno Valley
+A traffic prediction platform. It forecasts lane-level **speed**, **queue delay**
+and **congestion** 5, 15, 30 and 60 minutes ahead, plus a 15-minute **risk
+index**, and explains each prediction. Demonstrated on the Pangyo Techno Valley
+dataset (IEEE DataPort, 66 road segments, 6 lanes, 14 days, 5-minute readings).
 
-![Dashboard preview](docs/assets/dashboard-preview.png)
+**Stack:** React, TypeScript, Recharts, FastAPI, LightGBM, SQLite, SHAP values.
 
-## Problem statement
+## What it does
 
-Traffic congestion in dense tech corridors such as Pangyo Techno Valley creates recurring bottlenecks, unreliable travel times, and higher safety risk during peak hours. This project tackles the hackathon challenge of identifying congestion hotspots, forecasting near-term traffic behavior, and surfacing optimization-focused recommendations for better road operations.
+| Page | What it shows |
+|---|---|
+| Dashboard | Network averages, hourly profile, most congested links, model scores |
+| AI Prediction | Current conditions and a 4-horizon forecast next to what actually happened |
+| Forecasting | Predicted vs actual speed and queue delay charts |
+| Risk Analysis | Per-lane risk index, detected hazards, recommendation |
+| Explainable AI | SHAP contribution of each input group to one prediction |
+| Simulation | Change the current reading and compare the forecast |
+| AI Copilot | Gemini assistant grounded in the dataset statistics |
 
-We present a full-stack traffic intelligence system that combines feature engineering, LightGBM-based forecasting models, and an interactive dashboard to support proactive traffic monitoring and decision-making.
+## Model results
 
-## Key features
+Split **by day** (never random): train days 1-9, validation 10-11, test 12-14.
+Shipped models are refit on all 14 days. Errors are MAE on the test days
+(lower is better). Baselines: **last value** (nothing changes) and **typical**
+(average for that link, lane and time of day).
 
-- Multi-horizon traffic forecasting for 5, 15, 30, and 60 minute windows
-- Accident Risk Score (ARS) for early warning of high-risk conditions
-- Interactive What-If simulation for changing traffic scenarios
-- Lane-level efficiency and road health scoring
-- Natural-language AI traffic assistant for rapid interpretation of results
+| Ahead | Speed MAE (km/h) | typical | last value | Delay MAE (s) | typical | Congestion F1 | last value |
+|---|---|---|---|---|---|---|---|
+| 5 min | 6.93 | 7.45 | 9.60 | 40.1 | 36.7 | 0.50 | 0.33 |
+| 15 min | 6.86 | 7.44 | 8.96 | 39.8 | 36.7 | 0.51 | 0.36 |
+| 30 min | 6.93 | 7.44 | 9.03 | 40.1 | 36.7 | 0.51 | 0.35 |
+| 60 min | 7.03 | 7.44 | 9.18 | 40.2 | 36.7 | 0.51 | 0.35 |
 
-## Architecture overview
+Reading these honestly:
 
-Data flows through the following pipeline:
+- Speed beats both baselines, but only by about 8% over the typical value.
+  The data is mostly a repeating daily pattern plus noise, so error barely
+  grows with horizon.
+- **Queue delay does not beat the typical value for the time of day.**
+- On 13 links held out of training, 15-minute speed MAE is
+  7.9 vs 9.9 for the last-value baseline,
+  so the model carries over to unseen roads with some loss.
+- **Congestion and the risk index are proxy labels** defined in
+  `backend/ml/features.py` (speed below 60% of the lane's normal speed; a 0-10
+  blend of speed dispersion, occupancy, queue delay and speed drop). The data
+  has no accident or incident records, so these are not measured outcomes.
+- The dataset looks like traffic-simulation output (speeds above 150 km/h,
+  identical weekdays and weekends, flat speed at peak hours). Treat results as
+  a demonstration of the pipeline, not as real-world performance.
 
-```text
-Traffic data → preprocessing & feature engineering → LightGBM models → FastAPI backend → interactive dashboard
-```
-
-The backend serves prediction endpoints for speed, queue delay, accident risk, and congestion status, while the frontend visualizes these outputs for analysts and planners.
-
-## Tech stack
-
-- ML & forecasting: LightGBM, pandas, numpy, scikit-learn-style preprocessing
-- Backend: FastAPI, Uvicorn, joblib
-- Frontend: React, TypeScript, Vite, React Router, Recharts, Tailwind CSS
-- Deployment/demo: local development server, REST API
-
-## Dataset
-
-Dataset: IEEE DataPort traffic dataset for Pangyo Techno Valley
-
-The dataset consists of traffic observations over 14 days across 65 lane-level segments with 5-minute granularity, making it suitable for short-horizon forecasting and operational analysis.
-
-Suggested citation:
-
-> Author(s). Title of dataset. IEEE DataPort. DOI/URL. Accessed: YYYY-MM-DD.
-
-Replace the citation above with the official IEEE DataPort citation once confirmed.
-
-## Results & model performance
-
-The project uses multiple LightGBM models to predict traffic-related outcomes. The current prototype focuses on delivering end-to-end prediction and decision support through the dashboard, with evaluation metrics to be updated as the training pipeline is finalized.
-
-| Component | Objective | Status |
-| --- | --- | --- |
-| Speed prediction | Forecast lane-level traffic speed | Implemented |
-| Delay prediction | Estimate queue delay impact | Implemented |
-| Risk prediction | Flag accident-prone conditions | Implemented |
-| Congestion analysis | Classify congestion severity | Implemented |
-
-## Setup & run
-
-### Backend
+## Setup
 
 ```bash
+# 1. Backend
 cd backend
-python -m venv .venv
-./.venv/Scripts/activate
-pip install fastapi uvicorn pandas numpy joblib lightgbm
-python -m uvicorn app:app --reload --host 0.0.0.0 --port 8000
-```
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
 
-### Frontend
+# 2. Put the dataset in backend/data/ (not committed, 76 MB), then:
+python ml/load_data.py data/Pangyo_14days_lanes_w_arith_adj.csv
 
-```bash
+# 3. (optional) retrain; the trained models are already in backend/models/
+python ml/train.py data/Pangyo_14days_lanes_w_arith_adj.csv   # ~12 min on 2 CPUs
+
+# 4. Run the API
+cp .env.example .env      # add GEMINI_API_KEY for the Copilot
+uvicorn app:app --reload
+
+# 5. Frontend (new terminal)
 cd frontend
 npm install
 npm run dev
 ```
 
-The frontend will run on http://localhost:5173 and expects the backend to be available on http://localhost:8000.
+The frontend reads the API address from `VITE_API_URL`
+(default `http://127.0.0.1:8000`).
 
-For full walkthrough details, see the project documentation or the FastAPI docs at http://localhost:8000/docs after starting the backend.
+## How it works
+
+- `backend/ml/features.py` builds the lag and time features. **Training and the
+  API both import it**, so the two can never compute lags differently.
+- `backend/ml/train.py` trains 13 LightGBM models and writes `models/metrics.json`.
+- `backend/ml/load_data.py` loads the readings into SQLite and precomputes the
+  dashboard statistics.
+- For a request, the API reads that lane's last 13 readings from SQLite, builds
+  the features, and runs the models.
+
+## Known limitations
+
+- Simulation only changes the *current* reading; the lane's recent history stays
+  real, so the forecast moves only a little.
+- The risk index and congestion are proxies, as described above.
+- Weekday and weekend traffic are identical in this dataset, so the day of week
+  is not used as a feature.
+- Units: speed in km/h, queue delay in seconds.
 
 ## Team
 
-Team CODEFURY
-
-- [Add team member name] — Project lead & product direction
-- [Add team member name] — Backend and API development
-- [Add team member name] — Frontend and UI experience
-- [Add team member name] — Machine learning and evaluation
-
-## Limitations & future work
-
-The current version is a strong prototype for traffic forecasting and decision support, but it can be extended with larger datasets, richer feature engineering, more robust validation, and integration with live traffic feeds or city operations systems.
-
-## License & acknowledgments
-
-This project uses the IEEE DataPort traffic dataset and open-source libraries including FastAPI, React, Vite, LightGBM, and Recharts. Please ensure dataset attribution and licensing requirements are followed according to the source repository.
+_Add team members here._

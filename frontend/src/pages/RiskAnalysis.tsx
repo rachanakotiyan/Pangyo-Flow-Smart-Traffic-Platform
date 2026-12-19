@@ -1,223 +1,95 @@
-import Layout from "../components/Layout";
 import { useState } from "react";
-import { runRiskAnalysis } from "../services/riskService";
+import Layout from "../components/Layout";
+import Card, { btn, ErrorBox } from "../components/Card";
+import ScenarioPicker from "../components/ScenarioPicker";
+import { riskAnalysis, errorMessage, LEVEL_STYLE, type Scenario, type RiskResult } from "../api";
+
+const BAR: Record<string, string> = {
+  LOW: "bg-green-400", MEDIUM: "bg-amber-400", HIGH: "bg-red-500",
+};
 
 export default function RiskAnalysis() {
-  const [segment, setSegment] = useState("Link 42");
-  const [riskScore, setRiskScore] = useState(0);
-  const [riskLevel, setRiskLevel] = useState("LOW");
-  const [recommendation, setRecommendation] = useState("");
-  const [hazards, setHazards] = useState<string[]>([]);
+  const [scenario, setScenario] = useState<Scenario>({ LINK_ID: 19, lane: 1, day: 3, minute: 540 });
+  const [result, setResult] = useState<RiskResult | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleRisk = async () => {
+  const run = async () => {
+    setLoading(true);
+    setError("");
     try {
-      const linkId = Number(segment.split(" ")[1]);
-
-      const payload = {
-        LINK_ID: linkId,
-        hour: 8,
-        minute: 30,
-        day_of_week: 1,
-        lane: 3,
-        vehicles: 300,
-        speed_arith: 60,
-        speed_harm: 58,
-        speed_delta: 2,
-        queue_delay: 12,
-      };
-
-      const result = await runRiskAnalysis(payload);
-
-      setRiskScore(result.risk_score);
-      setRiskLevel(result.risk_level);
-      setRecommendation(result.recommendation);
-
-      const detectedHazards: string[] = [];
-
-      if (payload.vehicles > 250)
-        detectedHazards.push("High Traffic Volume");
-
-      if (payload.queue_delay > 15)
-        detectedHazards.push("Queue Formation Detected");
-
-      if (payload.speed_arith < 40)
-        detectedHazards.push("Sudden Speed Drop");
-
-      if (result.risk_score > 6)
-        detectedHazards.push("Elevated Accident Probability");
-
-      if (detectedHazards.length === 0)
-        detectedHazards.push("No significant hazards detected");
-
-      setHazards(detectedHazards);
-    } catch (error) {
-      console.error(error);
-      alert("Risk analysis failed");
+      setResult(await riskAnalysis(scenario));
+    } catch (e) {
+      setResult(null);
+      setError(errorMessage(e));
     }
+    setLoading(false);
   };
 
   return (
     <Layout>
-      <div className="grid grid-cols-[2fr_1fr] gap-5 min-h-[82vh]">
+      <div className="grid grid-cols-[1fr_2fr] gap-6">
+        <Card title="Scenario">
+          <ScenarioPicker value={scenario} onChange={setScenario} showLane={false} />
+          <button className={`${btn} w-full mt-8`} onClick={run} disabled={loading}>
+            {loading ? "Analyzing..." : "Analyze Risk"}
+          </button>
+        </Card>
 
-        {/* LEFT SIDE */}
+        <div className="space-y-6">
+          {error && <ErrorBox message={error} />}
+          {!result && !error && (
+            <Card>
+              <p className="text-gray-500">
+                Checks all lanes of a link and reports the 15 minute risk index.
+                Try Link 19 or 22, which are congested the most often.
+              </p>
+            </Card>
+          )}
+          {result && (
+            <>
+              <Card title={`Link ${result.LINK_ID} overall risk`}>
+                <div className="flex items-center gap-4 mb-3">
+                  <span className="text-4xl font-bold">{result.risk_index} / 10</span>
+                  <span className={`px-4 py-1 rounded-full font-semibold ${LEVEL_STYLE[result.risk_level]}`}>
+                    {result.risk_level}
+                  </span>
+                </div>
+                <p>{result.recommendation}</p>
+                <p className="text-gray-500 text-sm mt-3">
+                  By risk index alone, MEDIUM is the top 10% and HIGH the top 1%
+                  of this network's history ({result.thresholds.risk_p90} and {result.thresholds.risk_p99}).
+                  {" "}{result.note}
+                </p>
+              </Card>
 
-        <div className="space-y-5">
+              <Card title="By lane">
+                <div className="space-y-3">
+                  {result.lanes.map((l) => (
+                    <div key={l.lane} className="flex items-center gap-4">
+                      <span className="w-16 font-semibold">Lane {l.lane}</span>
+                      <div className="flex-1 bg-gray-100 rounded-full h-4">
+                        <div
+                          className={`h-4 rounded-full ${BAR[l.risk_level]}`}
+                          style={{ width: l.active ? `${l.risk_index * 10}%` : "0%" }}
+                        />
+                      </div>
+                      <span className="w-24 text-right">
+                        {l.active ? `${l.risk_index} / 10` : "no traffic"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </Card>
 
-          {/* Analyzer */}
-
-          <div className="bg-white rounded-3xl p-5 shadow-sm">
-
-            <h1 className="text-3xl font-bold mb-3">
-              Network Risk Analyzer
-            </h1>
-
-            <p className="text-gray-500 mb-5">
-              Predict accident risks across the network.
-            </p>
-
-            <select
-              value={segment}
-              onChange={(e) => setSegment(e.target.value)}
-              className="w-full border p-4 rounded-2xl mb-5"
-            >
-              {Array.from({ length: 65 }, (_, i) => (
-                <option key={i}>
-                  Link {i + 1}
-                </option>
-              ))}
-            </select>
-
-            <button
-              onClick={handleRisk}
-              className="w-full bg-[#625ca8] text-white py-4 rounded-2xl font-semibold"
-            >
-              Analyze Risk
-            </button>
-          </div>
-
-          {/* Hazard + Heatmap */}
-
-          <div className="bg-white rounded-3xl p-5 shadow-sm">
-
-            <h1 className="text-2xl font-bold mb-4">
-              Hazard Trigger Board
-            </h1>
-
-            <div className="border rounded-2xl p-4 mb-5">
-
-              <h2 className="font-bold text-lg mb-3">
-                {segment}
-              </h2>
-
-              <ul className="space-y-2">
-
-                {hazards.map((hazard, index) => (
-                  <li key={index}>
-                    • {hazard}
-                  </li>
-                ))}
-
-              </ul>
-
-            </div>
-
-          </div>
-
+              <Card title="Detected hazards">
+                <ul className="list-disc pl-5 space-y-1">
+                  {result.hazards.map((h) => <li key={h}>{h}</li>)}
+                </ul>
+              </Card>
+            </>
+          )}
         </div>
-
-        {/* RIGHT SIDE */}
-
-        <div className="space-y-4">
-
-          {/* Risk Status */}
-
-          <div className="bg-white rounded-3xl p-5 shadow-sm">
-
-            <h1 className="text-2xl font-bold mb-5">
-              Risk Analysis Status
-            </h1>
-
-            <div className="flex justify-between items-center border-b pb-4 mb-4">
-
-              <span className="font-semibold text-lg">
-                Risk Score
-              </span>
-
-              <span className="text-3xl font-bold">
-                {riskScore}
-              </span>
-
-            </div>
-
-            <div
-              className={`rounded-2xl p-4 text-center text-xl font-bold text-white mb-4
-              ${
-                riskLevel === "HIGH"
-                  ? "bg-red-500"
-                  : riskLevel === "MEDIUM"
-                  ? "bg-yellow-500"
-                  : "bg-green-500"
-              }`}
-            >
-              {riskLevel} RISK
-            </div>
-
-            <div className="grid grid-cols-3 gap-2">
-
-              <div className="bg-green-100 rounded-xl p-3 text-center">
-                🟢
-                <p className="font-semibold">Low</p>
-                <p className="text-xs">0-3</p>
-              </div>
-
-              <div className="bg-yellow-100 rounded-xl p-3 text-center">
-                🟡
-                <p className="font-semibold">Medium</p>
-                <p className="text-xs">3-6</p>
-              </div>
-
-              <div className="bg-red-100 rounded-xl p-3 text-center">
-                🔴
-                <p className="font-semibold">High</p>
-                <p className="text-xs">6-10</p>
-              </div>
-
-            </div>
-
-          </div>
-
-          {/* Recommendation */}
-
-          <div className="bg-white rounded-3xl p-5 shadow-sm">
-
-            <h1 className="text-2xl font-bold mb-4">
-              AI Recommendation
-            </h1>
-
-            <p>{recommendation}</p>
-
-          </div>
-
-          {/* Safety Actions */}
-
-          <div className="bg-white rounded-3xl p-5 shadow-sm">
-
-            <h1 className="text-2xl font-bold mb-4">
-              Safety Actions
-            </h1>
-
-            <ul className="space-y-2">
-              <li>🚦 Adaptive Signal Control</li>
-              <li>🛣 Shoulder Lane Activation</li>
-              <li>🚍 Increase Transit Frequency</li>
-              <li>⚡ Dynamic Speed Management</li>
-            </ul>
-
-          </div>
-
-        </div>
-
       </div>
     </Layout>
   );
