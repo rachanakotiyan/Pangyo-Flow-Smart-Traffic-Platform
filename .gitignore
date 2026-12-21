@@ -1,8 +1,21 @@
+.gitignore · GITIGNORE
+# Dependencies and build output
 frontend/node_modules/
-backend/venv/
-backend/.env
+frontend/dist/
+ 
+# Python
+venv/
+.venv/
 __pycache__/
 *.pyc
-backend/data/
-
+ 
+# Secrets (copy backend/.env.example to backend/.env)
 .env
+backend/.env
+frontend/.env
+ 
+# Dataset and database: too big for Git, rebuilt with ml/load_data.py
+backend/data/
+*.db
+*.csv
+ 
