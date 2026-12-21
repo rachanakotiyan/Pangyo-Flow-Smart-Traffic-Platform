@@ -1,23 +1,41 @@
 import { useState } from "react";
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell, ResponsiveContainer,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
 } from "recharts";
+import Card, { EmptyState, ErrorBox, LoadingState } from "../components/Card";
 import Layout from "../components/Layout";
-import Card, { btn, ErrorBox } from "../components/Card";
 import ScenarioPicker from "../components/ScenarioPicker";
+import StatCard from "../components/StatCard";
 import {
-  explain, errorMessage, type Scenario, type ExplainResult, type ExplainTarget,
+  errorMessage,
+  explain,
+  type ExplainResult,
+  type ExplainTarget,
+  type Scenario,
 } from "../api";
 
 const TARGETS: { value: ExplainTarget; label: string }[] = [
-  { value: "speed_15min", label: "Speed in 15 min" },
-  { value: "delay_15min", label: "Queue delay in 15 min" },
-  { value: "risk_index_15min", label: "Risk index in 15 min" },
-  { value: "congestion_15min", label: "Congestion in 15 min" },
+  { value: "speed_15min", label: "Speed · 15 min" },
+  { value: "delay_15min", label: "Queue delay · 15 min" },
+  { value: "risk_index_15min", label: "Risk index · 15 min" },
+  { value: "congestion_15min", label: "Congestion · 15 min" },
 ];
 
 export default function Explainability() {
-  const [scenario, setScenario] = useState<Scenario>({ LINK_ID: 1, lane: 2, day: 3, minute: 540 });
+  const [scenario, setScenario] = useState<Scenario>({
+    LINK_ID: 1,
+    lane: 2,
+    day: 3,
+    minute: 540,
+  });
   const [target, setTarget] = useState<ExplainTarget>("speed_15min");
   const [result, setResult] = useState<ExplainResult | null>(null);
   const [error, setError] = useState("");
@@ -28,73 +46,153 @@ export default function Explainability() {
     setError("");
     try {
       setResult(await explain(scenario, target));
-    } catch (e) {
+    } catch (cause) {
       setResult(null);
-      setError(errorMessage(e));
+      setError(errorMessage(cause));
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (
     <Layout>
-      <div className="grid grid-cols-[1fr_2fr] gap-6">
-        <Card title="Scenario">
-          <div className="mb-5">
-            <label className="font-semibold">Explain</label>
-            <select
-              className="w-full mt-2 border border-gray-200 p-3 rounded-2xl bg-white"
-              value={target}
-              onChange={(e) => setTarget(e.target.value as ExplainTarget)}
+      <div className="page-stack">
+        <p className="notice">
+          Grouped SHAP contributions describe how input feature groups move the
+          model output relative to its baseline. They explain model behavior,
+          not causal traffic effects.
+        </p>
+        <div className="section-grid">
+          <Card
+            title="Prediction setup"
+            subtitle="Select one segment, lane, timestamp, and supported 15-minute output."
+            className="span-4"
+          >
+            <div className="mb-4">
+              <label className="field-label" htmlFor="explain-target">Output to explain</label>
+              <select
+                id="explain-target"
+                className="field-control"
+                value={target}
+                onChange={(event) => {
+                  setTarget(event.target.value as ExplainTarget);
+                  setResult(null);
+                  setError("");
+                }}
+              >
+                {TARGETS.map((item) => (
+                  <option key={item.value} value={item.value}>{item.label}</option>
+                ))}
+              </select>
+            </div>
+            <ScenarioPicker
+              value={scenario}
+              onChange={(next) => {
+                setScenario(next);
+                setResult(null);
+                setError("");
+              }}
+            />
+            <button
+              type="button"
+              className="button-primary w-full mt-5"
+              onClick={run}
+              disabled={loading}
             >
-              {TARGETS.map((t) => (
-                <option key={t.value} value={t.value}>{t.label}</option>
-              ))}
-            </select>
-          </div>
-          <ScenarioPicker value={scenario} onChange={setScenario} />
-          <button className={`${btn} w-full mt-8`} onClick={run} disabled={loading}>
-            {loading ? "Explaining..." : "Generate Explanation"}
-          </button>
-        </Card>
+              {loading ? "Calculating contributions…" : "Explain prediction"}
+            </button>
+          </Card>
 
-        <div className="space-y-6">
-          {error && <ErrorBox message={error} />}
-          {!result && !error && (
-            <Card>
-              <p className="text-gray-500">
-                Shows how much each group of inputs pushed one prediction above
-                or below the model's average (SHAP values).
-              </p>
-            </Card>
-          )}
-          {result && (
-            <>
-              <Card title={`What drove this prediction (${result.unit})`}>
-                <ResponsiveContainer width="100%" height={340}>
-                  <BarChart data={result.importance} layout="vertical" margin={{ left: 30 }}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis type="number" />
-                    <YAxis type="category" dataKey="feature" width={150} />
-                    <Tooltip />
-                    <Bar dataKey="importance">
-                      {result.importance.map((d) => (
-                        <Cell key={d.feature} fill={d.importance >= 0 ? "#5A5595" : "#f87171"} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-                <p className="text-gray-500 text-sm mt-2">
-                  Purple pushed the prediction up, red pushed it down.
-                </p>
+          <div className="span-8 page-stack">
+            {error && <ErrorBox message={error} />}
+            {loading && <Card><LoadingState label="Calculating grouped model contributions…" /></Card>}
+            {!result && !loading && !error && (
+              <Card title="Feature contribution analysis">
+                <EmptyState>
+                  Generate an explanation to inspect which feature groups raised
+                  or lowered the selected model output.
+                </EmptyState>
               </Card>
-              <Card title="In words">
-                <p className="mb-3">{result.summary}</p>
-                <ul className="list-disc pl-5 space-y-1">
-                  {result.drivers.map((d) => <li key={d}>{d}</li>)}
-                </ul>
-              </Card>
-            </>
-          )}
+            )}
+            {result && !loading && (
+              <>
+                <section className="section-grid">
+                  <div className="span-6">
+                    <StatCard title="Model baseline" value={`${result.base_value.toFixed(2)} ${result.unit}`} />
+                  </div>
+                  <div className="span-6">
+                    <StatCard title="Selected prediction" value={`${result.prediction.toFixed(2)} ${result.unit}`} />
+                  </div>
+                </section>
+
+                <Card
+                  title="Grouped feature contributions"
+                  subtitle={`Contribution to ${result.target} · ${result.unit}`}
+                >
+                  <div className="chart-legend mb-2">
+                    <span className="legend-item">
+                      <span className="legend-swatch" />
+                      Raised prediction
+                    </span>
+                    <span className="legend-item">
+                      <span className="legend-swatch actual" />
+                      Lowered prediction
+                    </span>
+                  </div>
+                  <div className="chart-frame" style={{ height: 350 }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart
+                        data={result.importance}
+                        layout="vertical"
+                        margin={{ top: 4, right: 24, bottom: 4, left: 16 }}
+                      >
+                        <CartesianGrid horizontal={false} stroke="#e8e5dc" />
+                        <XAxis
+                          type="number"
+                          tick={{ fill: "#77776c", fontSize: 10 }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
+                        <YAxis
+                          type="category"
+                          dataKey="feature"
+                          width={142}
+                          tick={{ fill: "#555b52", fontSize: 11 }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
+                        <ReferenceLine x={0} stroke="#a9a79c" />
+                        <Tooltip
+                          formatter={(value) => [`${Number(value).toFixed(3)} ${result.unit}`, "Contribution"]}
+                          contentStyle={{ borderColor: "#dddad0", borderRadius: 6, fontSize: 11 }}
+                        />
+                        <Bar dataKey="importance" name="Contribution" barSize={17} radius={[0, 3, 3, 0]}>
+                          {result.importance.map((item) => (
+                            <Cell
+                              key={item.feature}
+                              fill={item.importance >= 0 ? "#77836a" : "#c77b55"}
+                            />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </Card>
+
+                <Card title="Interpretation" subtitle="Contribution groups are the model's attribution, not proof of cause.">
+                  <p className="text-sm leading-6">{result.summary}</p>
+                  {result.drivers.length > 0 && (
+                    <ul className="mt-4 space-y-2 text-sm leading-6">
+                      {result.drivers.map((driver) => <li key={driver}>{driver}</li>)}
+                    </ul>
+                  )}
+                  {result.drivers.length === 0 && (
+                    <p className="panel-subtitle mt-3">No individual group exceeded the display threshold.</p>
+                  )}
+                </Card>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </Layout>

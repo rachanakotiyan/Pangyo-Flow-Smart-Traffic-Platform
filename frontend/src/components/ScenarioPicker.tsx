@@ -2,75 +2,86 @@ import { dayLabel, fmtTime, type Scenario } from "../api";
 
 type Props = {
   value: Scenario;
-  onChange: (s: Scenario) => void;
+  onChange: (scenario: Scenario) => void;
   showLane?: boolean;
 };
 
-const field = "w-full mt-2 border border-gray-200 p-3 rounded-2xl bg-white";
-
-export default function ScenarioPicker({ value, onChange, showLane = true }: Props) {
+export default function ScenarioPicker({
+  value,
+  onChange,
+  showLane = true,
+}: Props) {
   const set = (patch: Partial<Scenario>) => {
     const next = { ...value, ...patch };
-    // Day 1 has no history before 01:00, so the lag features need a later time
     if (next.day === 1 && next.minute < 60) next.minute = 60;
     onChange(next);
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div>
-        <label className="font-semibold">Road segment</label>
+        <label className="field-label" htmlFor="scenario-link">Road segment</label>
         <select
-          className={field}
+          id="scenario-link"
+          className="field-control"
           value={value.LINK_ID}
-          onChange={(e) => set({ LINK_ID: Number(e.target.value) })}
+          onChange={(event) => set({ LINK_ID: Number(event.target.value) })}
         >
-          {Array.from({ length: 66 }, (_, i) => (
-            <option key={i} value={i + 1}>Link {i + 1}</option>
+          {Array.from({ length: 66 }, (_, index) => (
+            <option key={index + 1} value={index + 1}>Link {index + 1}</option>
           ))}
         </select>
       </div>
 
       {showLane && (
         <div>
-          <label className="font-semibold">Lane</label>
+          <label className="field-label" htmlFor="scenario-lane">Lane</label>
           <select
-            className={field}
+            id="scenario-lane"
+            className="field-control"
             value={value.lane}
-            onChange={(e) => set({ lane: Number(e.target.value) })}
+            onChange={(event) => set({ lane: Number(event.target.value) })}
           >
-            {[1, 2, 3, 4, 5].map((l) => (
-              <option key={l} value={l}>Lane {l}</option>
+            {Array.from({ length: 6 }, (_, index) => (
+              <option key={index + 1} value={index + 1}>Lane {index + 1}</option>
             ))}
-            <option value={6}>Lane 6 (low use)</option>
           </select>
         </div>
       )}
 
       <div>
-        <label className="font-semibold">Day</label>
+        <label className="field-label" htmlFor="scenario-day">Dataset day</label>
         <select
-          className={field}
+          id="scenario-day"
+          className="field-control"
           value={value.day}
-          onChange={(e) => set({ day: Number(e.target.value) })}
+          onChange={(event) => set({ day: Number(event.target.value) })}
         >
-          {Array.from({ length: 14 }, (_, i) => (
-            <option key={i} value={i + 1}>{dayLabel(i + 1)}</option>
+          {Array.from({ length: 14 }, (_, index) => (
+            <option key={index + 1} value={index + 1}>{dayLabel(index + 1)}</option>
           ))}
         </select>
       </div>
 
       <div>
-        <label className="font-semibold">Time: {fmtTime(value.minute)}</label>
+        <label className="field-label flex items-center justify-between" htmlFor="scenario-time">
+          <span>Time in sample</span>
+          <span className="numeric">{fmtTime(value.minute)}</span>
+        </label>
         <input
+          id="scenario-time"
           type="range"
           min={value.day === 1 ? 60 : 0}
           max={1435}
           step={5}
           value={value.minute}
-          onChange={(e) => set({ minute: Number(e.target.value) })}
-          className="w-full mt-3"
+          onChange={(event) => set({ minute: Number(event.target.value) })}
+          className="range-control"
         />
+        <div className="flex justify-between mt-1 text-[10px] text-[#77776C] numeric">
+          <span>{value.day === 1 ? "01:00" : "00:00"}</span>
+          <span>23:55</span>
+        </div>
       </div>
     </div>
   );

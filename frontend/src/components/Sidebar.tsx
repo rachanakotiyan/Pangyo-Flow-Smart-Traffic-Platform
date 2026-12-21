@@ -1,97 +1,59 @@
 import {
-  LayoutDashboard,
-  Brain,
-  LineChart,
-  AlertTriangle,
-  Search,
+  Activity,
+  ChartNoAxesCombined,
   FlaskConical,
-  Bot,
+  LayoutDashboard,
+  MessageCircle,
+  Search,
+  ShieldAlert,
 } from "lucide-react";
-
 import { NavLink } from "react-router-dom";
 
 const menuItems = [
-  {
-    title: "Dashboard",
-    path: "/",
-    icon: LayoutDashboard,
-  },
-  {
-    title: "AI Prediction",
-    path: "/prediction",
-    icon: Brain,
-  },
-  {
-    title: "Forecasting",
-    path: "/forecasts",
-    icon: LineChart,
-  },
-  {
-    title: "Risk Analysis",
-    path: "/risk-analysis",
-    icon: AlertTriangle,
-  },
-  {
-    title: "Explainable AI",
-    path: "/explainability",
-    icon: Search,
-  },
-  {
-    title: "Simulation Console",
-    path: "/simulation",
-    icon: FlaskConical,
-  },
-  {
-    title: "AI Copilot",
-    path: "/copilot",
-    icon: Bot,
-  },
+  { title: "Overview", path: "/", icon: LayoutDashboard },
+  { title: "Network Monitor", path: "/prediction", icon: Activity },
+  { title: "Traffic Forecast", path: "/forecasts", icon: ChartNoAxesCombined },
+  { title: "Risk Analysis", path: "/risk-analysis", icon: ShieldAlert },
+  { title: "Model Explainability", path: "/explainability", icon: Search },
+  { title: "Scenario Simulator", path: "/simulation", icon: FlaskConical },
+  { title: "Traffic Assistant", path: "/copilot", icon: MessageCircle },
 ];
 
 export default function Sidebar() {
   return (
-    <aside className="w-[240px] min-h-screen bg-[#5A5595] text-white p-5 rounded-r-[40px]">
+    <aside className="sidebar">
+      <NavLink to="/" className="brand-lockup" aria-label="Pangyo Flow overview">
+        <span className="brand-mark" aria-hidden="true">
+          <Activity size={18} strokeWidth={1.8} />
+        </span>
+        <span>
+          <span className="brand-name">Pangyo Flow</span>
+          <span className="brand-caption">Traffic observatory</span>
+        </span>
+      </NavLink>
 
-      <div className="mb-12">
-        <h1 className="text-4xl font-bold">
-          Pangyo Flow
-        </h1>
-
-        <p className="text-purple-200 text-sm mt-2">
-          Smart Traffic Platform
-        </p>
-      </div>
-
-      <nav className="flex flex-col gap-4">
-
-        {menuItems.map((item) => (
+      <p className="nav-heading">Workspace</p>
+      <nav className="sidebar-nav" aria-label="Main navigation">
+        {menuItems.map(({ title, path, icon: Icon }) => (
           <NavLink
-            key={item.title}
-            to={item.path}
+            key={path}
+            to={path}
+            end={path === "/"}
             className={({ isActive }) =>
-              `
-              flex items-center gap-4 p-4 rounded-2xl transition-all
-              border border-white/20
-
-              ${
-                isActive
-                  ? "bg-white text-[#5A5595] font-semibold"
-                  : "hover:bg-white/10"
-              }
-              `
+              `nav-link${isActive ? " active" : ""}`
             }
           >
-            <item.icon size={26} />
-
-            <span className="text-lg">
-              {item.title}
-            </span>
-
+            <Icon size={16} strokeWidth={1.8} aria-hidden="true" />
+            <span>{title}</span>
           </NavLink>
         ))}
-
       </nav>
 
+      <div className="sidebar-foot">
+        <span className="eyebrow">Dataset</span>
+        <p>Historical Pangyo readings</p>
+        <span className="mono">14 days · 5 min interval</span>
+      </div>
     </aside>
   );
 }

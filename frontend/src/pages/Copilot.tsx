@@ -1,229 +1,156 @@
-import Layout from "../components/Layout";
 import { useState } from "react";
-import { Send } from "lucide-react";
+import { ArrowUpRight, MessageSquareText } from "lucide-react";
+import Card, { ErrorBox } from "../components/Card";
+import Layout from "../components/Layout";
+import { askCopilot, errorMessage } from "../api";
 
-import { askCopilot } from "../api";
+type Message = { sender: "user" | "assistant"; text: string };
+
+const suggestedQuestions = [
+  "Which links had the highest congestion share?",
+  "What does the 15-minute speed MAE tell us?",
+  "When was traffic volume highest in the sample?",
+  "What are the limitations of the risk index?",
+];
 
 export default function Copilot() {
-
   const [question, setQuestion] = useState("");
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const [messages, setMessages] = useState<{ sender: string; text: string }[]>([
-    {
-      sender: "ai",
-      text:
-        "Hello! I am Pangyo Flow AI Copilot. Ask me anything about congestion, forecasting, network health or traffic risk."
-    }
-  ]);
+  const send = async (value: string) => {
+    const prompt = value.trim();
+    if (!prompt || loading) return;
 
-  const handleAsk = async () => {
-
-    if (!question.trim()) return;
-
-    const userMessage = {
-      sender: "user",
-      text: question
-    };
-
-    setMessages(prev => [
-      ...prev,
-      userMessage
-    ]);
-
+    setError("");
+    setLoading(true);
+    setMessages((previous) => [...previous, { sender: "user", text: prompt }]);
     try {
-
-      const result =
-        await askCopilot(question);
-
-      const aiMessage = {
-        sender: "ai",
-        text: result.response
-      };
-
-      setMessages(prev => [
-        ...prev,
-        aiMessage
-      ]);
-
-    } catch (error) {
-
-      console.log(error);
-
-      setMessages(prev => [
-        ...prev,
-        {
-          sender: "ai",
-          text:
-            "Sorry, I could not process your request."
-        }
-      ]);
+      const result = await askCopilot(prompt);
+      setMessages((previous) => [...previous, { sender: "assistant", text: result.response }]);
+      setQuestion("");
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setLoading(false);
     }
-
-    setQuestion("");
   };
 
   return (
-
     <Layout>
-
-      <div className="grid grid-cols-[2fr_1fr] gap-6 min-h-[80vh]">
-
-        {/* CHAT SECTION */}
-
-        <div className="bg-white rounded-3xl p-6 shadow-sm flex flex-col">
-
-          <h1 className="text-3xl font-bold mb-2">
-            AI Traffic Copilot
-          </h1>
-
-          <p className="text-gray-500 mb-6">
-            Ask questions about traffic conditions,
-            congestion and network health.
-          </p>
-
-          {/* Chat Messages */}
-
-          <div className="flex-1 overflow-y-auto bg-[#f7f7fb] rounded-3xl p-6 space-y-6">
-
-            {messages.map((msg, index) => (
-
-              <div
-                key={index}
-                className={
-                  msg.sender === "user"
-                    ? "flex justify-end"
-                    : "flex justify-start"
-                }
-              >
-
-                <div
-                  className={
-                    msg.sender === "user"
-                      ? "bg-[#625ca8] text-white rounded-3xl px-6 py-4 max-w-[75%]"
-                      : "bg-white border rounded-3xl px-6 py-4 max-w-[75%]"
-                  }
-                >
-
-                  <p>{msg.text}</p>
-
+      <div className="page-stack">
+        <p className="notice">
+          The assistant uses dataset summaries supplied by the backend. The
+          underlying readings are historical, simulated Pangyo data—not live traffic.
+        </p>
+        <div className="section-grid">
+          <Card
+            title="Conversation"
+            subtitle="Ask about dataset patterns, model results, or the meaning of the proxy indicators."
+            className="span-8"
+          >
+            <div className="chat-thread" aria-live="polite">
+              {messages.length === 0 && (
+                <div className="flex items-start gap-3">
+                  <span className="brand-mark shrink-0"><MessageSquareText size={17} /></span>
+                  <p className="text-sm leading-6 text-[#77776C]">
+                    Ask a question about the Pangyo traffic sample. Responses
+                    depend on the configured assistant service and available dataset facts.
+                  </p>
                 </div>
-
-              </div>
-
-            ))}
-
-          </div>
-
-          {/* Input Area */}
-
-          <div className="flex gap-4 mt-6">
-
-            <input
-              type="text"
-              placeholder="Ask the AI Copilot..."
-              value={question}
-              onChange={(e) =>
-                setQuestion(e.target.value)
-              }
-              className="flex-1 border rounded-2xl px-5 py-4"
-            />
-
-            <button
-              onClick={handleAsk}
-              className="bg-[#625ca8] text-white px-8 rounded-2xl hover:bg-[#4f498e]"
-            >
-
-              <Send size={24} />
-
-            </button>
-
-          </div>
-
-        </div>
-
-        {/* RIGHT PANEL */}
-
-        <div className="space-y-6">
-
-          <div className="bg-white rounded-3xl p-6 shadow-sm">
-
-            <h2 className="text-2xl font-bold mb-5">
-              Suggested Questions
-            </h2>
-
-            <div className="space-y-4">
-
-              <button
-                onClick={() =>
-                  setQuestion(
-                    "Which segment is most risky?"
-                  )
-                }
-                className="w-full text-left border rounded-2xl p-4 hover:bg-gray-50"
-              >
-                Which segment is most risky?
-              </button>
-
-              <button
-                onClick={() =>
-                  setQuestion(
-                    "Summarize network health."
-                  )
-                }
-                className="w-full text-left border rounded-2xl p-4 hover:bg-gray-50"
-              >
-                Summarize network health.
-              </button>
-
-              <button
-                onClick={() =>
-                  setQuestion(
-                    "How can congestion be reduced?"
-                  )
-                }
-                className="w-full text-left border rounded-2xl p-4 hover:bg-gray-50"
-              >
-                How can congestion be reduced?
-              </button>
-
-              <button
-                onClick={() =>
-                  setQuestion(
-                    "Give traffic intervention suggestions."
-                  )
-                }
-                className="w-full text-left border rounded-2xl p-4 hover:bg-gray-50"
-              >
-                Give traffic intervention suggestions.
-              </button>
-
+              )}
+              {messages.map((message, index) => (
+                <div
+                  key={`${message.sender}-${index}`}
+                  className={`chat-message${message.sender === "user" ? " user" : ""}`}
+                >
+                  <p className="eyebrow mb-1">
+                    {message.sender === "user" ? "You" : "Traffic assistant"}
+                  </p>
+                  <p>{message.text}</p>
+                </div>
+              ))}
+              {loading && (
+                <div className="chat-message" role="status">
+                  <p className="eyebrow mb-1">Traffic assistant</p>
+                  <p>Checking the dataset context…</p>
+                </div>
+              )}
             </div>
+            {error && <div className="mt-4"><ErrorBox message={error} /></div>}
+            <form
+              className="flex gap-2 mt-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void send(question);
+              }}
+            >
+              <textarea
+                className="field-control min-h-[44px] resize-y"
+                aria-label="Ask the traffic assistant"
+                placeholder="Ask a question about the historical data…"
+                value={question}
+                maxLength={2000}
+                rows={2}
+                onChange={(event) => setQuestion(event.target.value)}
+              />
+              <button
+                type="submit"
+                className="button-primary self-end"
+                aria-label="Send question"
+                disabled={loading || !question.trim()}
+              >
+                <span>Send</span>
+                <ArrowUpRight size={15} />
+              </button>
+            </form>
+            <p className="panel-subtitle text-right mt-2">{question.length} / 2000</p>
+          </Card>
 
+          <div className="span-4 page-stack">
+            <Card title="Suggested questions" subtitle="Select one to edit it before sending.">
+              <div className="flex flex-col gap-2">
+                {suggestedQuestions.map((suggestion) => (
+                  <button
+                    type="button"
+                    key={suggestion}
+                    className="button-secondary justify-between text-left"
+                    onClick={() => setQuestion(suggestion)}
+                  >
+                    <span>{suggestion}</span>
+                    <ArrowUpRight size={14} />
+                  </button>
+                ))}
+              </div>
+            </Card>
+            <Card title="Dataset context">
+              <dl className="space-y-3 text-xs">
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[#77776C]">Coverage</dt>
+                  <dd className="numeric">14 days</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[#77776C]">Segments</dt>
+                  <dd className="numeric">66</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[#77776C]">Lanes</dt>
+                  <dd className="numeric">6 per segment</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-[#77776C]">Sampling</dt>
+                  <dd className="numeric">5 minutes</dd>
+                </div>
+              </dl>
+              <p className="panel-subtitle mt-4">
+                Model scores and proxy labels are demonstrations on the available
+                dataset, not verified real-world outcomes.
+              </p>
+            </Card>
           </div>
-
-          <div className="bg-white rounded-3xl p-6 shadow-sm">
-
-            <h2 className="text-2xl font-bold mb-4">
-              Copilot Capabilities
-            </h2>
-
-            <ul className="space-y-3">
-
-              <li>🚦 Congestion Analysis</li>
-              <li>⚠ Risk Assessment</li>
-              <li>📈 Forecast Interpretation</li>
-              <li>🛣 Traffic Optimization</li>
-              <li>🤖 Smart Recommendations</li>
-
-            </ul>
-
-          </div>
-
         </div>
-
       </div>
-
     </Layout>
-
   );
 }

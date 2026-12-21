@@ -1,126 +1,255 @@
 import { useEffect, useState } from "react";
 import {
-  BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
 } from "recharts";
+import Card, { ErrorBox, LoadingState } from "../components/Card";
 import Layout from "../components/Layout";
 import StatCard from "../components/StatCard";
-import Card, { ErrorBox } from "../components/Card";
-import { getStats, getMeta, errorMessage, type StatsResult, type MetaResult } from "../api";
+import {
+  errorMessage,
+  getMeta,
+  getStats,
+  type MetaResult,
+  type StatsResult,
+} from "../api";
+
+type HourlyMetric = "avg_vehicles" | "avg_speed" | "congestion_rate";
+
+const HOURLY_LABELS: Record<HourlyMetric, { label: string; unit: string }> = {
+  avg_vehicles: { label: "Vehicles per link / 5 min", unit: "vehicles" },
+  avg_speed: { label: "Average speed", unit: "km/h" },
+  congestion_rate: { label: "Congestion share", unit: "%" },
+};
 
 export default function Dashboard() {
   const [stats, setStats] = useState<StatsResult | null>(null);
   const [meta, setMeta] = useState<MetaResult | null>(null);
+  const [metric, setMetric] = useState<HourlyMetric>("avg_vehicles");
   const [error, setError] = useState("");
 
   useEffect(() => {
     Promise.all([getStats(), getMeta()])
-      .then(([s, m]) => { setStats(s); setMeta(m); })
-      .catch((e) => setError(errorMessage(e)));
+      .then(([nextStats, nextMeta]) => {
+        setStats(nextStats);
+        setMeta(nextMeta);
+      })
+      .catch((cause: unknown) => setError(errorMessage(cause)));
   }, []);
 
-  if (error) return <Layout><ErrorBox message={error} /></Layout>;
-  if (!stats || !meta) return <Layout><p className="text-gray-500">Loading...</p></Layout>;
-
-  const n = stats.network;
-  const m = meta.metrics;
-  const hourly = stats.hourly.map((h) => ({ ...h, label: `${h.hour}:00` }));
+  const hourly = stats?.hourly.map((row) => ({
+    ...row,
+    hourLabel: `${String(row.hour).padStart(2, "0")}:00`,
+    congestion_percent: row.congestion_rate * 100,
+  }));
+  const metricKey = metric === "congestion_rate" ? "congestion_percent" : metric;
+  const metricInfo = HOURLY_LABELS[metric];
 
   return (
     <Layout>
-      <p className="text-gray-500 mb-5">
-        Simulated Pangyo Techno Valley traffic: {n.links} road segments, 6 lanes,
-        14 days, one reading every 5 minutes.
-      </p>
+      <div className="page-stack">
+        <div className="notice">
+          Historical Pangyo Techno Valley sample · 66 road segments · 6 lanes ·
+          14 days · readings every 5 minutes. This is not a live traffic feed.
+        </div>
+        {error && <ErrorBox message={error} />}
+        {!stats || !meta ? (
+          error ? null : <Card><LoadingState label="Loading network summaries…" /></Card>
+        ) : (
+          <>
+            <section className="section-grid" aria-label="Network summary metrics">
+              <div className="span-3">
+                <StatCard title="Average speed" value={`${stats.network.avg_speed.toFixed(1)} km/h`} />
+              </div>
+              <div className="span-3">
+                <StatCard title="Average queue delay" value={`${stats.network.avg_queue_delay.toFixed(1)} s`} />
+              </div>
+              <div className="span-3">
+                <StatCard
+                  title="Congestion share"
+                  value={`${(stats.network.congestion_rate * 100).toFixed(1)}%`}
+                  note="Share of observed network readings classified congested"
+                />
+              </div>
+              <div className="span-3">
+                <StatCard
+                  title="Road segments"
+                  value={String(stats.network.links)}
+                  note="Across six lanes in the historical sample"
+                />
+              </div>
+            </section>
 
-      <div className="grid grid-cols-4 gap-5 mb-5">
-        <StatCard title="Average speed" value={`${n.avg_speed.toFixed(0)} km/h`} />
-        <StatCard title="Average queue delay" value={`${n.avg_queue_delay.toFixed(0)} s`} />
-        <StatCard title="Time spent congested" value={`${(n.congestion_rate * 100).toFixed(1)}%`} />
-        <StatCard title="Road segments" value={`${n.links}`} />
-      </div>
+            <section className="section-grid">
+              <Card
+                title="Road-segment overview"
+                subtitle="Highest observed congestion share among the segments returned by the network summary."
+                className="span-7"
+              >
+                <div className="chart-frame">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={stats.top_congested_links}
+                      layout="vertical"
+                      margin={{ top: 4, right: 20, bottom: 4, left: 2 }}
+                    >
+                      <CartesianGrid horizontal={false} stroke="#e8e5dc" />
+                      <XAxis
+                        type="number"
+                        domain={[0, 100]}
+                        tickFormatter={(value: number) => `${value}%`}
+                        tick={{ fill: "#77776c", fontSize: 10 }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        type="category"
+                        dataKey="LINK_ID"
+                        tickFormatter={(value: number) => `Link ${value}`}
+                        tick={{ fill: "#555b52", fontSize: 11 }}
+                        axisLine={false}
+                        tickLine={false}
+                        width={65}
+                      />
+                      <Tooltip
+                        formatter={(value) => [`${Number(value).toFixed(1)}%`, "Congestion share"]}
+                        contentStyle={{ borderColor: "#dddad0", borderRadius: 6, fontSize: 11 }}
+                        cursor={{ fill: "#f6f5f0" }}
+                      />
+                      <Bar
+                        dataKey={(row) => row.congestion_rate * 100}
+                        name="Congestion share"
+                        fill="#77836a"
+                        radius={[0, 3, 3, 0]}
+                        barSize={18}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </Card>
 
-      <div className="grid grid-cols-2 gap-5 mb-5">
-        <Card title="Vehicles per link by hour">
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={hourly}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="label" interval={2} />
-              <YAxis />
-              <Tooltip />
-              <Bar dataKey="avg_vehicles" name="Vehicles / 5 min" fill="#5A5595" />
-            </BarChart>
-          </ResponsiveContainer>
-          <p className="text-gray-500 text-sm mt-2">
-            Two peaks: 08:00 to 09:59 and 18:00 to 19:59.
-          </p>
-        </Card>
+              <Card
+                title="Hourly traffic profile"
+                subtitle={metricInfo.label}
+                className="span-5"
+                action={
+                  <select
+                    className="field-control"
+                    aria-label="Hourly profile metric"
+                    value={metric}
+                    onChange={(event) => setMetric(event.target.value as HourlyMetric)}
+                  >
+                    <option value="avg_vehicles">Vehicles / link</option>
+                    <option value="avg_speed">Average speed</option>
+                    <option value="congestion_rate">Congestion share</option>
+                  </select>
+                }
+              >
+                <div className="chart-frame">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={hourly} margin={{ top: 8, right: 8, bottom: 0, left: -18 }}>
+                      <CartesianGrid vertical={false} stroke="#e8e5dc" />
+                      <XAxis
+                        dataKey="hourLabel"
+                        interval={3}
+                        tick={{ fill: "#77776c", fontSize: 9 }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        tickFormatter={(value: number) => metric === "congestion_rate" ? `${value}%` : String(Math.round(value))}
+                        tick={{ fill: "#77776c", fontSize: 9 }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <Tooltip
+                        formatter={(value) => [
+                          `${Number(value).toFixed(1)} ${metricInfo.unit}`,
+                          metricInfo.label,
+                        ]}
+                        contentStyle={{ borderColor: "#dddad0", borderRadius: 6, fontSize: 11 }}
+                      />
+                      <Bar dataKey={metricKey} fill="#53624b" radius={[2, 2, 0, 0]} barSize={12} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </Card>
+            </section>
 
-        <Card title="Average speed by hour (km/h)">
-          <ResponsiveContainer width="100%" height={260}>
-            <LineChart data={hourly}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="label" interval={2} />
-              <YAxis domain={[0, 220]} />
-              <Tooltip />
-              <Line type="monotone" dataKey="avg_speed" name="Speed" stroke="#5A5595" strokeWidth={3} dot={false} isAnimationActive={false} />
-            </LineChart>
-          </ResponsiveContainer>
-          <p className="text-gray-500 text-sm mt-2">
-            Speed stays flat even at the peaks: the simulation adds vehicles
-            without slowing traffic on average.
-          </p>
-        </Card>
-      </div>
+            <section className="section-grid">
+              <Card
+                title="Most-congested links"
+                subtitle="Historical averages for the five links with the highest congestion share."
+                className="span-7"
+              >
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Segment</th>
+                        <th>Congestion share</th>
+                        <th>Avg speed</th>
+                        <th>Avg queue delay</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {stats.top_congested_links.map((link) => (
+                        <tr key={link.LINK_ID}>
+                          <td className="numeric">Link {link.LINK_ID}</td>
+                          <td className="numeric">{(link.congestion_rate * 100).toFixed(1)}%</td>
+                          <td className="numeric">{link.avg_speed.toFixed(1)} km/h</td>
+                          <td className="numeric">{link.avg_queue_delay.toFixed(1)} s</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
 
-      <div className="grid grid-cols-2 gap-5">
-        <Card title="Most congested links">
-          <table className="w-full text-left">
-            <thead className="text-gray-500 text-sm">
-              <tr><th className="pb-2">Link</th><th>Congested</th><th>Avg speed</th></tr>
-            </thead>
-            <tbody>
-              {stats.top_congested_links.map((l) => (
-                <tr key={l.LINK_ID} className="border-t border-gray-100">
-                  <td className="py-2 font-semibold">Link {l.LINK_ID}</td>
-                  <td>{(l.congestion_rate * 100).toFixed(1)}% of the time</td>
-                  <td>{l.avg_speed.toFixed(0)} km/h</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
-
-        <Card title="How good are the models? (held-out days)">
-          <table className="w-full text-left">
-            <thead className="text-gray-500 text-sm">
-              <tr><th className="pb-2">15 min ahead</th><th>Model</th><th>Last value</th><th>Typical for time</th></tr>
-            </thead>
-            <tbody>
-              <tr className="border-t border-gray-100">
-                <td className="py-2">Speed error (km/h)</td>
-                <td className="font-bold">{m.speed_15min.model_mae}</td>
-                <td>{m.speed_15min.baseline_mae}</td>
-                <td>{m.speed_15min.seasonal_mae}</td>
-              </tr>
-              <tr className="border-t border-gray-100">
-                <td className="py-2">Delay error (s)</td>
-                <td className="font-bold">{m.delay_15min.model_mae}</td>
-                <td>{m.delay_15min.baseline_mae}</td>
-                <td>{m.delay_15min.seasonal_mae}</td>
-              </tr>
-              <tr className="border-t border-gray-100">
-                <td className="py-2">Congestion F1</td>
-                <td className="font-bold">{m.congestion_15min.model_f1}</td>
-                <td>{m.congestion_15min.baseline_f1}</td>
-                <td>-</td>
-              </tr>
-            </tbody>
-          </table>
-          <p className="text-gray-500 text-sm mt-3">
-            Lower is better for errors, higher for F1. The delay model does not
-            yet beat the typical value for the time of day.
-          </p>
-        </Card>
+              <Card
+                title="Model performance"
+                subtitle="Held-out test days · lower error is better; higher F1 is better."
+                className="span-5"
+              >
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead>
+                      <tr><th>15 min ahead</th><th>Model</th><th>Last value</th><th>Typical</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>Speed MAE</td>
+                        <td className="numeric">{meta.metrics.speed_15min.model_mae}</td>
+                        <td className="numeric">{meta.metrics.speed_15min.baseline_mae}</td>
+                        <td className="numeric">{meta.metrics.speed_15min.seasonal_mae}</td>
+                      </tr>
+                      <tr>
+                        <td>Delay MAE</td>
+                        <td className="numeric">{meta.metrics.delay_15min.model_mae}</td>
+                        <td className="numeric">{meta.metrics.delay_15min.baseline_mae}</td>
+                        <td className="numeric">{meta.metrics.delay_15min.seasonal_mae}</td>
+                      </tr>
+                      <tr>
+                        <td>Congestion F1</td>
+                        <td className="numeric">{meta.metrics.congestion_15min.model_f1}</td>
+                        <td className="numeric">{meta.metrics.congestion_15min.baseline_f1}</td>
+                        <td>—</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p className="panel-subtitle mt-3">
+                  Demonstration results on this dataset, not verified real-world performance.
+                </p>
+              </Card>
+            </section>
+          </>
+        )}
       </div>
     </Layout>
   );

@@ -2,26 +2,52 @@ import type { ReactNode } from "react";
 
 export default function Card({
   title,
+  subtitle,
+  action,
   children,
   className = "",
 }: {
   title?: string;
+  subtitle?: string;
+  action?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
   return (
-    <div className={`bg-white rounded-3xl p-6 shadow-sm ${className}`}>
-      {title && <h2 className="text-xl font-bold mb-4">{title}</h2>}
-      {children}
+    <section className={`panel ${className}`}>
+      {(title || subtitle || action) && (
+        <div className="panel-body panel-header">
+          <div>
+            {title && <h2 className="panel-title">{title}</h2>}
+            {subtitle && <p className="panel-subtitle">{subtitle}</p>}
+          </div>
+          {action && <div>{action}</div>}
+        </div>
+      )}
+      <div className={`panel-body${title || subtitle || action ? "" : " panel-body-only"}`}>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+export function ErrorBox({ message }: { message: string }) {
+  return <p className="error-box" role="alert">{message}</p>;
+}
+
+export function LoadingState({ label = "Loading historical data…" }: { label?: string }) {
+  return (
+    <div className="empty-state" role="status">
+      {label}
     </div>
   );
 }
 
-export const btn =
-  "bg-[#5A5595] text-white px-8 py-3 rounded-2xl font-semibold hover:opacity-90 disabled:opacity-50";
+export function EmptyState({ children }: { children: ReactNode }) {
+  return <div className="empty-state">{children}</div>;
+}
 
-export function ErrorBox({ message }: { message: string }) {
-  return (
-    <p className="bg-red-100 text-red-700 rounded-2xl px-4 py-3 mb-4">{message}</p>
-  );
+export function StatusBadge({ level }: { level: string }) {
+  const tone = level === "LOW" ? "risk-low" : level === "MEDIUM" ? "risk-medium" : "risk-high";
+  return <span className={`status-badge ${tone}`}>{level}</span>;
 }

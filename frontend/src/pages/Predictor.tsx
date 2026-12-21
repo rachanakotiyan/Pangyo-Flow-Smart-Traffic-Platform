@@ -1,14 +1,25 @@
 import { useState } from "react";
+import Card, { EmptyState, ErrorBox, LoadingState } from "../components/Card";
+import ForecastChart from "../components/ForecastChart";
 import Layout from "../components/Layout";
-import Card, { btn, ErrorBox } from "../components/Card";
 import ScenarioPicker from "../components/ScenarioPicker";
+import StatCard from "../components/StatCard";
 import {
-  predict, errorMessage, dayLabel, fmtTime, LEVEL_STYLE,
-  type Scenario, type PredictResult,
+  dayLabel,
+  errorMessage,
+  fmtTime,
+  predict,
+  type PredictResult,
+  type Scenario,
 } from "../api";
 
 export default function Predictor() {
-  const [scenario, setScenario] = useState<Scenario>({ LINK_ID: 1, lane: 2, day: 3, minute: 540 });
+  const [scenario, setScenario] = useState<Scenario>({
+    LINK_ID: 1,
+    lane: 2,
+    day: 3,
+    minute: 540,
+  });
   const [result, setResult] = useState<PredictResult | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -18,103 +29,159 @@ export default function Predictor() {
     setError("");
     try {
       setResult(await predict(scenario));
-    } catch (e) {
+    } catch (cause) {
       setResult(null);
-      setError(errorMessage(e));
+      setError(errorMessage(cause));
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
+
+  const speedData = result?.forecast.map((item) => ({
+    horizon: `+${item.minutes} min`,
+    predicted: item.speed,
+    actual: item.actual_speed,
+  })) ?? [];
+  const delayData = result?.forecast.map((item) => ({
+    horizon: `+${item.minutes} min`,
+    predicted: item.queue_delay,
+    actual: item.actual_queue_delay,
+  })) ?? [];
 
   return (
     <Layout>
-      <div className="grid grid-cols-[1fr_2fr] gap-6">
-        <Card title="Scenario">
-          <ScenarioPicker value={scenario} onChange={setScenario} />
-          <button className={`${btn} w-full mt-8`} onClick={run} disabled={loading}>
-            {loading ? "Predicting..." : "Run AI Prediction"}
-          </button>
-        </Card>
+      <div className="page-stack">
+        <div className="section-grid">
+          <Card
+            title="Select a historical moment"
+            subtitle="Choose a segment, lane, and timestamp from the dataset."
+            className="span-4"
+          >
+            <ScenarioPicker
+              value={scenario}
+              onChange={(next) => {
+                setScenario(next);
+                setResult(null);
+                setError("");
+              }}
+            />
+            <div className="lane-strip mt-5" aria-label="Select lane">
+              {Array.from({ length: 6 }, (_, index) => index + 1).map((lane) => (
+                <button
+                  type="button"
+                  key={lane}
+                  className="lane-button"
+                  aria-pressed={scenario.lane === lane}
+                  onClick={() => {
+                    setScenario({ ...scenario, lane });
+                    setResult(null);
+                    setError("");
+                  }}
+                >
+                  L{lane}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="button-primary w-full mt-5"
+              onClick={run}
+              disabled={loading}
+            >
+              {loading ? "Reading segment…" : "Load lane conditions"}
+            </button>
+          </Card>
 
-        <div className="space-y-6">
-          {error && <ErrorBox message={error} />}
-
-          {!result && !error && (
-            <Card>
-              <p className="text-gray-500">
-                Pick a link, lane and time. The models read that lane's recent
-                history and forecast the next hour.
-              </p>
-            </Card>
-          )}
-
-          {result && (
-            <>
-              <Card title={`Now: Link ${result.scenario.LINK_ID}, Lane ${result.scenario.lane}, ${dayLabel(result.scenario.day)} ${fmtTime(result.scenario.minute)}`}>
-                <div className="grid grid-cols-4 gap-4">
-                  <Stat label="Speed" value={`${result.current.speed} km/h`} />
-                  <Stat label="Vehicles / 5 min" value={`${result.current.vehicles}`} />
-                  <Stat label="Queue delay" value={`${result.current.queue_delay} s`} />
-                  <Stat label="Normal speed" value={`${result.current.free_flow_speed} km/h`} />
-                </div>
+          <div className="span-8 page-stack">
+            {error && <ErrorBox message={error} />}
+            {loading && <Card><LoadingState label="Reading this lane's historical record and forecasts…" /></Card>}
+            {!result && !loading && !error && (
+              <Card title="Lane-level analysis">
+                <EmptyState>
+                  Select a segment and lane to review its recorded conditions and
+                  four forecast horizons. No live traffic feed is connected.
+                </EmptyState>
               </Card>
+            )}
+            {result && !loading && (
+              <>
+                <Card
+                  title={`Link ${result.scenario.LINK_ID} · Lane ${result.scenario.lane}`}
+                  subtitle={`${dayLabel(result.scenario.day)} · ${fmtTime(result.scenario.minute)} · historical observation`}
+                  action={<span className="status-badge risk-low">Recorded sample</span>}
+                >
+                  <section className="section-grid" aria-label="Observed lane conditions">
+                    <div className="span-3">
+                      <StatCard title="Observed speed" value={`${result.current.speed.toFixed(1)} km/h`} />
+                    </div>
+                    <div className="span-3">
+                      <StatCard title="Queue delay" value={`${result.current.queue_delay.toFixed(1)} s`} />
+                    </div>
+                    <div className="span-3">
+                      <StatCard title="Occupancy" value={`${(result.current.occupancy * 100).toFixed(1)}%`} />
+                    </div>
+                    <div className="span-3">
+                      <StatCard title="Proxy risk index" value={`${result.risk_index_15.toFixed(1)} / 10`} />
+                    </div>
+                  </section>
+                </Card>
 
-              <Card title="Forecast">
-                <table className="w-full text-left">
-                  <thead className="text-gray-500 text-sm">
-                    <tr>
-                      <th className="pb-2">In</th>
-                      <th>Speed (km/h)</th>
-                      <th>Actual</th>
-                      <th>Queue delay (s)</th>
-                      <th>Actual</th>
-                      <th>Congestion</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {result.forecast.map((h) => (
-                      <tr key={h.minutes} className="border-t border-gray-100">
-                        <td className="py-3 font-semibold">{h.minutes} min</td>
-                        <td>{h.speed}</td>
-                        <td className="text-gray-500">{h.actual_speed ?? "-"}</td>
-                        <td>{h.queue_delay}</td>
-                        <td className="text-gray-500">{h.actual_queue_delay ?? "-"}</td>
-                        <td>
-                          <span className={`px-3 py-1 rounded-full text-sm ${h.congested ? LEVEL_STYLE.HIGH : LEVEL_STYLE.LOW}`}>
-                            {h.congested ? "LIKELY" : "UNLIKELY"} ({Math.round(h.congestion_prob * 100)}%)
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <p className="text-gray-500 text-sm mt-4">
-                  "Actual" is what the dataset recorded afterwards, so you can
-                  judge each forecast. Congestion means speed below 60% of this
-                  lane's normal speed.
+                <Card
+                  title="Forecast horizons"
+                  subtitle="Predictions are compared with subsequent readings where the dataset contains them."
+                >
+                  <div className="table-wrap">
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th>Ahead</th>
+                          <th>Predicted speed</th>
+                          <th>Actual speed</th>
+                          <th>Predicted delay</th>
+                          <th>Actual delay</th>
+                          <th>Congestion probability</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {result.forecast.map((item) => (
+                          <tr key={item.minutes}>
+                            <td className="numeric">{item.minutes} min</td>
+                            <td className="numeric">{item.speed.toFixed(1)} km/h</td>
+                            <td className="numeric">{item.actual_speed == null ? "—" : `${item.actual_speed.toFixed(1)} km/h`}</td>
+                            <td className="numeric">{item.queue_delay.toFixed(1)} s</td>
+                            <td className="numeric">{item.actual_queue_delay == null ? "—" : `${item.actual_queue_delay.toFixed(1)} s`}</td>
+                            <td className="numeric">{(item.congestion_prob * 100).toFixed(1)}%</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
+                <section className="section-grid">
+                  <div className="span-6">
+                    <ForecastChart
+                      title="Speed forecast"
+                      unit="km/h"
+                      data={speedData}
+                    />
+                  </div>
+                  <div className="span-6">
+                    <ForecastChart
+                      title="Queue-delay forecast"
+                      unit="seconds"
+                      data={delayData}
+                    />
+                  </div>
+                </section>
+                <p className="notice notice-warm">
+                  Congestion is a proxy classification based on speed relative
+                  to this lane's normal speed. It is not a recorded incident.
                 </p>
-              </Card>
-
-              <Card title="Risk index (15 min ahead)">
-                <div className="flex items-center gap-4">
-                  <span className="text-4xl font-bold">{result.risk_index_15} / 10</span>
-                  <span className={`px-4 py-1 rounded-full font-semibold ${LEVEL_STYLE[result.risk_level]}`}>
-                    {result.risk_level}
-                  </span>
-                </div>
-              </Card>
-            </>
-          )}
+              </>
+            )}
+          </div>
         </div>
       </div>
     </Layout>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="bg-[#F7F7F9] rounded-2xl p-4">
-      <p className="text-gray-500 text-sm">{label}</p>
-      <p className="text-xl font-bold mt-1">{value}</p>
-    </div>
   );
 }
