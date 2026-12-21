@@ -2,31 +2,31 @@ import { useLocation } from "react-router-dom";
 import { Database } from "lucide-react";
 
 const pageCopy: Record<string, { title: string; description: string }> = {
-  "/": {
+  "/workspace": {
     title: "Traffic Overview",
     description: "A measured view of traffic patterns across Pangyo Techno Valley.",
   },
-  "/prediction": {
+  "/workspace/prediction": {
     title: "Network Monitor",
     description: "Inspect observed conditions and lane-level forecasts for a selected moment.",
   },
-  "/forecasts": {
+  "/workspace/forecasts": {
     title: "Traffic Forecast",
     description: "Compare model forecasts with readings recorded later in the dataset.",
   },
-  "/risk-analysis": {
+  "/workspace/risk-analysis": {
     title: "Risk Analysis",
     description: "Review proxy risk signals by lane; these are not incident probabilities.",
   },
-  "/explainability": {
+  "/workspace/explainability": {
     title: "Model Explainability",
     description: "Inspect grouped feature contributions for one selected prediction.",
   },
-  "/simulation": {
+  "/workspace/simulation": {
     title: "Scenario Simulator",
     description: "Change one lane's current reading and compare its resulting forecast.",
   },
-  "/copilot": {
+  "/workspace/copilot": {
     title: "Traffic Assistant",
     description: "Ask concise questions about the available Pangyo dataset.",
   },
@@ -34,7 +34,7 @@ const pageCopy: Record<string, { title: string; description: string }> = {
 
 export default function Navbar() {
   const { pathname } = useLocation();
-  const copy = pageCopy[pathname] ?? pageCopy["/"];
+  const copy = pageCopy[pathname] ?? pageCopy["/workspace"];
 
   return (
     <header className="page-header">

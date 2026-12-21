@@ -10,19 +10,19 @@ import {
 import { NavLink } from "react-router-dom";
 
 const menuItems = [
-  { title: "Overview", path: "/", icon: LayoutDashboard },
-  { title: "Network Monitor", path: "/prediction", icon: Activity },
-  { title: "Traffic Forecast", path: "/forecasts", icon: ChartNoAxesCombined },
-  { title: "Risk Analysis", path: "/risk-analysis", icon: ShieldAlert },
-  { title: "Model Explainability", path: "/explainability", icon: Search },
-  { title: "Scenario Simulator", path: "/simulation", icon: FlaskConical },
-  { title: "Traffic Assistant", path: "/copilot", icon: MessageCircle },
+  { title: "Overview", path: "/workspace", icon: LayoutDashboard },
+  { title: "Network Monitor", path: "/workspace/prediction", icon: Activity },
+  { title: "Traffic Forecast", path: "/workspace/forecasts", icon: ChartNoAxesCombined },
+  { title: "Risk Analysis", path: "/workspace/risk-analysis", icon: ShieldAlert },
+  { title: "Model Explainability", path: "/workspace/explainability", icon: Search },
+  { title: "Scenario Simulator", path: "/workspace/simulation", icon: FlaskConical },
+  { title: "Traffic Assistant", path: "/workspace/copilot", icon: MessageCircle },
 ];
 
 export default function Sidebar() {
   return (
     <aside className="sidebar">
-      <NavLink to="/" className="brand-lockup" aria-label="Pangyo Flow overview">
+      <NavLink to="/workspace" className="brand-lockup" aria-label="Pangyo Flow overview">
         <span className="brand-mark" aria-hidden="true">
           <Activity size={18} strokeWidth={1.8} />
         </span>
@@ -38,7 +38,7 @@ export default function Sidebar() {
           <NavLink
             key={path}
             to={path}
-            end={path === "/"}
+            end={path === "/workspace"}
             className={({ isActive }) =>
               `nav-link${isActive ? " active" : ""}`
             }
