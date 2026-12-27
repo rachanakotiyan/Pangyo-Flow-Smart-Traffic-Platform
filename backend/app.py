@@ -355,7 +355,7 @@ _gemini = None
 if GEMINI_KEY:
     import google.generativeai as genai
     genai.configure(api_key=GEMINI_KEY)
-    _gemini = genai.GenerativeModel("gemini-2.5-flash")
+    _gemini = genai.GenerativeModel(os.getenv("GEMINI_MODEL", "gemini-3.5-flash"))
 
 
 @app.post("/copilot")
