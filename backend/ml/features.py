@@ -30,20 +30,23 @@ FEATURES = [
 ]
 
 
+def lane_frame(wide, lane):
+    """One lane of the wide IEEE DataPort frame, as long-format rows."""
+    p = wide[["LINK_ID", "DAY", "date"]].copy()
+    p["lane"] = lane
+    p["vehicles"] = wide[f"VEHS(ALL)_{lane}"]
+    p["speed_arith"] = wide[f"SPEEDAVGARITH(ALL)_{lane}"]
+    p["speed_harm"] = wide[f"SPEEDAVGHARM(ALL)_{lane}"]
+    p["queue_delay"] = wide[f"QUEUEDELAY(ALL)_{lane}"]
+    p["occupancy"] = wide[f"OCCUPRATE(ALL)_{lane}"]
+    return p
+
+
 def load_long(csv_path):
     """Reshape the wide IEEE DataPort file (lanes as _1.._6 suffixes)."""
     wide = pd.read_csv(csv_path, parse_dates=["date"])
-    parts = []
-    for lane in LANES:
-        p = wide[["LINK_ID", "DAY", "date"]].copy()
-        p["lane"] = lane
-        p["vehicles"] = wide[f"VEHS(ALL)_{lane}"]
-        p["speed_arith"] = wide[f"SPEEDAVGARITH(ALL)_{lane}"]
-        p["speed_harm"] = wide[f"SPEEDAVGHARM(ALL)_{lane}"]
-        p["queue_delay"] = wide[f"QUEUEDELAY(ALL)_{lane}"]
-        p["occupancy"] = wide[f"OCCUPRATE(ALL)_{lane}"]
-        parts.append(p)
-    long = pd.concat(parts, ignore_index=True)
+    long = pd.concat([lane_frame(wide, lane) for lane in LANES],
+                     ignore_index=True)
     return long.sort_values(["LINK_ID", "lane", "date"]).reset_index(drop=True)
 
 
